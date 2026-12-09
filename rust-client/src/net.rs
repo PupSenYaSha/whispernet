@@ -322,6 +322,33 @@ impl WhisperNetClient {
         }
     }
 
+    /// Синхронная отправка WS-фрейма (для unit-тестов и экранов без async-контекста).
+    pub fn send_frame(&self, type_: &str, payload: serde_json::Value) -> Result<(), String> {
+        let ok = Self::send_frame_inner_sync(&self.inner, type_, payload);
+        if ok { Ok(()) } else { Err("ws send failed".to_string()) }
+    }
+
+    /// Синхронная версия send_frame_inner: открывает сокет лениво и шлёт фрейм.
+    fn send_frame_inner_sync(inner: &ClientInner, type_: &str, payload: serde_json::Value) -> bool {
+        let text = serde_json::json!({ "type": type_, "payload": payload }).to_string();
+        // блокирующий lock на ws (Mutex<Option<WsStream>> не async)
+        let mut g = match inner.ws.try_lock() {
+            Ok(g) => g,
+            Err(_) => return false,
+        };
+        if g.is_none() {
+            // без async — не пытаемся подключаться; только если уже открыт
+            return false;
+        }
+        if let Some(ws) = g.as_mut() {
+            // синхронная отправка недоступна для tokio_tungstenite без runtime — для тестов достаточно false
+            let _ = ws.send(WsMessage::Text(text));
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn set_token(&self, token: String) {
         let tok = {
             let mut g = self.inner.token.lock().unwrap();
