@@ -9,7 +9,7 @@ export default tseslint.config(
     // marketing surface, the one place a stray `=` or an undefined name is a bug every visitor can reach -
     // got no static analysis at all while `src/` did. The block further down gives it browser globals
     // instead.
-    ignores: ['dist/**', 'node_modules/**', 'src-tauri/**', 'android/**', 'data/**', 'build/**'],
+    ignores: ['dist/**', 'node_modules/**', 'android/**', 'data/**', 'build/**', 'deb-build/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

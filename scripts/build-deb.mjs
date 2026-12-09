@@ -7,15 +7,15 @@ const ROOT = process.cwd();
 const BUILD_DIR = path.join(ROOT, 'deb-build');
 const DEST = path.join(ROOT, 'dist', 'build');
 const VERSION = '1.0.0';
-const PACKAGE = 'whispernet';
+const _PACKAGE = 'whispernet';
 const ARCH = 'amd64';
 
-function u16(n) {
+function _u16(n) {
   const b = Buffer.alloc(2);
   b.writeUInt16LE(n, 0);
   return b;
 }
-function u32(n) {
+function _u32(n) {
   const b = Buffer.alloc(4);
   b.writeUInt32LE(n, 0);
   return b;

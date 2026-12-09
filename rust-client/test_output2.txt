@@ -1,0 +1,172 @@
+﻿cargo :    Compiling whispernet-rust v1.0.0 (C:\Users\1235\Documents\whispernet\rust-client)
+строка:1 знак:1
++ cargo test --manifest-path rust-client\Cargo.toml crypto 2>&1 | Out-F ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling wh...et\rust-client):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: unused variable: `identity_keys`
+   --> src\crypto.rs:210:5
+    |
+210 |     identity_keys: &IdentityKeys,
+    |     ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_identity_keys`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `identity_keys`
+   --> src\crypto.rs:244:5
+    |
+244 |     identity_keys: &IdentityKeys,
+    |     ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_identity_keys`
+
+warning: unused variable: `user`
+   --> src\screens\auth.rs:161:20
+    |
+161 |                 Ok(user) => {
+    |                    ^^^^ help: if this is intentional, prefix it with an underscore: `_user`
+
+warning: constant `POW_BITS_DEFAULT` is never used
+  --> src\crypto.rs:33:11
+   |
+33 | pub const POW_BITS_DEFAULT: u32 = 8;
+   |           ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `from_bytes`, `verifying_key`, `identity_public_base64`, `verifying_key_bytes`, and `diffie_hellman` are never used
+   --> src\crypto.rs:80:12
+    |
+ 66 | impl IdentityKeys {
+    | ----------------- associated items in this implementation
+...
+ 80 |     pub fn from_bytes(x25519_secret_bytes: [u8; 32], signing_key: SigningKey) -> Self {
+    |            ^^^^^^^^^^
+...
+ 86 |     pub fn verifying_key(&self) -> VerifyingKey {
+    |            ^^^^^^^^^^^^^
+...
+ 92 |     pub fn identity_public_base64(&self) -> String {
+    |            ^^^^^^^^^^^^^^^^^^^^^^
+...
+ 97 |     pub fn verifying_key_bytes(&self) -> [u8; 32] {
+    |            ^^^^^^^^^^^^^^^^^^^
+...
+116 |     pub fn diffie_hellman(&self, their_public: &[u8; 32]) -> [u8; 32] {
+    |            ^^^^^^^^^^^^^^
+
+warning: method `verify_signature` is never used
+   --> src\crypto.rs:164:12
+    |
+141 | impl SignedPreKey {
+    | ----------------- method in this implementation
+...
+164 |     pub fn verify_signature(&self, identity_keys: &IdentityKeys) -> bool {
+    |            ^^^^^^^^^^^^^^^^
+
+warning: field `signed_prekey_signature` is never read
+   --> src\crypto.rs:200:9
+    |
+198 | pub struct X3dhInitiation {
+    |            -------------- field in this struct
+199 |     pub ephemeral_public: [u8; 32],
+200 |     pub signed_prekey_signature: [u8; 64],
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `X3dhInitiation` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: associated function `from_bytes` is never used
+   --> src\crypto.rs:285:8
+    |
+276 | impl RatchetHeader {
+    | ------------------ associated function in this implementation
+...
+285 |     fn from_bytes(bytes: &[u8]) -> Option<Self> {
+    |        ^^^^^^^^^^
+
+warning: struct `AesGcmEnvelope` is never constructed
+   --> src\crypto.rs:490:12
+    |
+490 | pub struct AesGcmEnvelope {
+    |            ^^^^^^^^^^^^^^
+
+warning: function `sha256` is never used
+   --> src\crypto.rs:583:8
+    |
+583 | pub fn sha256(input: &[u8]) -> Vec<u8> {
+    |        ^^^^^^
+
+warning: methods `save_current_user`, `create_dm_channel`, `get_dm_messages`, `get_prekey_bundle`, `save_ratchet_session`, and `get_ratchet_session` are never used
+   --> src\db.rs:227:12
+    |
+ 10 | impl Database {
+    | ------------- methods in this implementation
+...
+227 |     pub fn save_current_user(&self, user: &User) -> rusqlite::Result<()> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+370 |     pub fn create_dm_channel(&self, user_id_a: &str, user_id_b: &str) -> rusqlite::Result<String> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+381 |     pub fn get_dm_messages(&self, channel_id: &str, limit: i64) -> rusqlite::Result<Vec<DirectMessage>> {
+    |            ^^^^^^^^^^^^^^^
+...
+447 |     pub fn get_prekey_bundle(&self, user_id: &str) -> rusqlite::Result<Option<(String, i32, String, String)>> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+458 |     pub fn save_ratchet_session(&self, peer_user_id: &str, chain_key: &str, root_key: Option<&str>, message_number: u64, remote_ide...
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+469 |     pub fn get_ratchet_session(&self, peer_user_id: &str) -> rusqlite::Result<Option<(String, Option<String>, u64, String)>> {
+    |            ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `confirm_password` and `loading` are never read
+  --> src\screens\auth.rs:9:9
+   |
+ 6 | pub struct AuthScreen {
+   |            ---------- fields in this struct
+...
+ 9 |     pub confirm_password: String,
+   |         ^^^^^^^^^^^^^^^^
+...
+12 |     pub loading: bool,
+   |         ^^^^^^^
+
+warning: methods `show` and `handle_submit` are never used
+   --> src\screens\auth.rs:39:12
+    |
+ 34 | impl AuthScreen {
+    | --------------- methods in this implementation
+...
+ 39 |     pub fn show(&mut self, ui: &mut egui::Ui, db: &Database) -> Option<Screen> {
+    |            ^^^^
+...
+130 |     fn handle_submit(&mut self, db: &Database) -> Option<Screen> {
+    |        ^^^^^^^^^^^^^
+
+warning: `whispernet-rust` (bin "whispernet-rust" test) generated 13 warnings (run `cargo fix --bin "whispernet-rust" -p whispernet-rust --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.65s
+     Running unittests src\main.rs (rust-client\target\debug\deps\whispernet_rust-6d25f33c72850c22.exe)
+
+running 6 tests
+test crypto::tests::roundtrip_aes_gcm_bound ... ok
+test crypto::tests::roundtrip_aes_gcm_unbound ... ok
+test crypto::tests::safety_number_deterministic_and_order_independent ... ok
+test crypto::tests::x3dh_roundtrip ... ok
+test crypto::tests::ratchet_roundtrip ... FAILED
+test crypto::tests::signed_prekey_verifies ... ok
+
+failures:
+
+---- crypto::tests::ratchet_roundtrip stdout ----
+
+thread 'crypto::tests::ratchet_roundtrip' (17372) panicked at src\crypto.rs:635:56:
+called `Result::unwrap()` on an `Err` value: Error
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    crypto::tests::ratchet_roundtrip
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `--bin whispernet-rust`

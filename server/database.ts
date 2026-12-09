@@ -1503,12 +1503,12 @@ export async function removeReportsForTarget(targetId: string): Promise<number> 
   return (res as any).changes;
 }
 
-export async function createGroup(id: string, name: string, createdBy: string, description?: string, isPrivate?: boolean): Promise<boolean> {
+export async function createGroup(id: string, name: string, createdBy: string, description?: string, isPrivate?: boolean, isChannel?: boolean): Promise<boolean> {
   const d = getDb();
   const inviteCode = crypto.randomBytes(6).toString('hex');
   try {
-    d.prepare(`INSERT INTO groups (id, name, created_by, created_at, description, is_private, invite_code) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, name, createdBy, Date.now(), description ?? '', isPrivate !== false ? 1 : 0, inviteCode);
+    d.prepare(`INSERT INTO groups (id, name, created_by, created_at, description, is_private, is_channel, invite_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, name, createdBy, Date.now(), description ?? '', isPrivate !== false ? 1 : 0, isChannel === true ? 1 : 0, inviteCode);
     d.prepare(`INSERT INTO group_members (group_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)`)
       .run(id, createdBy, 'admin', Date.now());
     return true;

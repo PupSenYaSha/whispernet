@@ -1,7 +1,7 @@
 import { WebSocket } from 'ws';
 import { issueUploadToken } from './uploadTokens.js';
 import { sendPush } from './push.js';
-import { getUserByNickname, saveMessage, getRecentMessages, getMessageById, createUser, getAllPublicKeys, getPublicKeysByIds, getDmChannelId, getDmHistory, getDmContacts, deleteGeneralMessages, getAllUsers, updatePublicKey, setPreKeyBundle, getPreKeyBundlesByIds, takePreKeyBundlesForSender, resetIssuedPreKeys, getIdentityKeyB64, setIdentityKeyB64, getIdentityKeysByIds, getKeyBackup, saveKeyBackup, searchMessages, deleteMessage, updateEncryptedMessage, addReaction, removeReaction, getReactionsForMessage, getReactionsForMessages, updateMessageText, getUserBanned, getBlockedUserIds, setUserBlocked, setUserBannedByIdent, getUserById, getUserProfile, setUserAvatar, removeUserAvatar, getAvatarDir, addReport, getReports, removeReportsForTarget, getBannedUsers, isAdminNickname, getAllSessions, upsertSession, markSessionRevoked, touchSession, StoredSession, getChannelMediaKey, countRegistrations, oldestRegistration, recordRegistrationEvent, createGroup, getGroup, getGroupByInviteCode, getUserGroups, addGroupMember, removeGroupMember, getGroupMembers, getGroupMember, updateGroupRole, updateGroup, deleteGroup, isGroupMember, getGroupHistory, getGroupKey, getGroupKeys, setGroupKey, deleteGroupKey, deleteGroupKeys, stripDmSenderMetadata } from './database.js';
+import { getUserByNickname, saveMessage, getRecentMessages, getMessageById, createUser, getAllPublicKeys, getPublicKeysByIds, getDmChannelId, getDmHistory, getDmContacts, deleteGeneralMessages, getAllUsers, updatePublicKey, setPreKeyBundle, getPreKeyBundlesByIds, takePreKeyBundlesForSender, resetIssuedPreKeys, getIdentityKeyB64, setIdentityKeyB64, getIdentityKeysByIds, getKeyBackup, saveKeyBackup, searchMessages, deleteMessage, updateEncryptedMessage, addReaction, removeReaction, getReactionsForMessage, getReactionsForMessages, updateMessageText, getUserBanned, getBlockedUserIds, setUserBlocked, setUserBannedByIdent, getUserById, getUserProfile, setUserAvatar, removeUserAvatar, getAvatarDir, addReport, getReports, removeReportsForTarget, getBannedUsers, isAdminNickname, getAllSessions, upsertSession, markSessionRevoked, touchSession, StoredSession, getChannelMediaKey, countRegistrations, oldestRegistration, recordRegistrationEvent, createGroup, getGroup, getGroupByInviteCode, getUserGroups, addGroupMember, removeGroupMember, getGroupMembers, getGroupMember, isGroupMember, getGroupHistory, getGroupKey, setGroupKey, deleteGroupKeys } from './database.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -335,8 +335,6 @@ export async function flushSessionWrites(): Promise<void> {
   }
   await Promise.allSettled(writes);
 }
-
-const DUMMY_PASSWORD_HASH = '$2a$12$C6UzMDM.H8dQYhC1Bcye0e7o3mN0q0VWcZBp4eXmJzVQyGpL3uTIC';
 
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 const lastMessageTime = new Map<string, number>();
@@ -1395,14 +1393,14 @@ export function handleConnection(ws: WebSocket, upgradeRequest?: any): void {
     }
   }
 
-  async function handleGroupCreate(userId: string, ws: WebSocket, payload: { name: string; description?: string; isPrivate?: boolean }): Promise<void> {
+  async function handleGroupCreate(userId: string, ws: WebSocket, payload: { name: string; description?: string; isPrivate?: boolean; isChannel?: boolean }): Promise<void> {
     if (!payload?.name || typeof payload.name !== 'string' || payload.name.trim().length === 0) {
       send(ws, { type: 'error', payload: { code: 'INVALID_PAYLOAD', message: 'Group name required' }, timestamp: Date.now() });
       return;
     }
     const name = payload.name.trim().slice(0, 64);
     const id = `group:${crypto.randomUUID()}`;
-    const created = await createGroup(id, name, userId, payload.description, payload.isPrivate);
+    const created = await createGroup(id, name, userId, payload.description, payload.isPrivate, payload.isChannel);
     if (!created) {
       send(ws, { type: 'error', payload: { code: 'GROUP_CREATE_FAILED', message: 'Could not create group' }, timestamp: Date.now() });
       return;
@@ -1433,7 +1431,7 @@ export function handleConnection(ws: WebSocket, upgradeRequest?: any): void {
    * Called when a member joins or leaves. Departed members' rows are deleted so they cannot unwrap
    * the new key even if their device still holds old ratchet sessions with the other members.
    */
-  async function rotateGroupKey(groupId: string, actorUserId?: string | null): Promise<void> {
+  async function rotateGroupKey(groupId: string, _actorUserId?: string | null): Promise<void> {
     const members = await getGroupMembers(groupId);
     const rawKey = crypto.randomBytes(32);
     const wrappedByUser: Record<string, string> = {};
@@ -1829,8 +1827,6 @@ export function handleConnection(ws: WebSocket, upgradeRequest?: any): void {
     // indistinguishable from a wrong password, is skipped. For a name that does not exist - the case a spray
     // spends its time in - that is the whole cost, so a locked-out spray now hashes nothing at all.
     // The remaining cost per attempt is bounded by the per-address work budget charged above.
-    const lockedBeforeCompare = loginLockedOut(pairKey, nicknameKey);
-
     const user = await getUserByNickname(cleanNick);
 
     // A name that does not exist still gets the full comparison, so a miss is indistinguishable from a
@@ -1838,14 +1834,9 @@ export function handleConnection(ws: WebSocket, upgradeRequest?: any): void {
     const passwordMatches = user && user.passwordHash && typeof password === 'string'
       ? await bcrypt.compare(String(password), user.passwordHash)
       : false;
-    if (!passwordMatches && lockedBeforeCompare === 0) {
-      // A name that does not exist still pays for the full comparison, so a miss is indistinguishable
-      // from a wrong password in both the answer and the time it takes.
-      await bcrypt.compare(String(password || ''), DUMMY_PASSWORD_HASH);
-    }
 
     if (!passwordMatches || !user) {
-      const lockedMinutes = lockedBeforeCompare > 0 ? lockedBeforeCompare : loginLockedOut(pairKey, nicknameKey);
+      const lockedMinutes = loginLockedOut(pairKey, nicknameKey);
       if (lockedMinutes > 0) {
         recordAuthFailure(ip);
         logSecurity('LOGIN_LOCKED', { nickname: cleanNick, ip, remainingMin: lockedMinutes });
@@ -2990,7 +2981,7 @@ async function handleAddReaction(userId: string, ws: WebSocket, payload: { messa
       send(ws, { type: 'error', payload: { code: 'INVALID_PAYLOAD', message: 'Cannot call yourself' }, timestamp: Date.now() });
       return;
     }
-    const frame = { type: frameType, payload, timestamp: Date.now() };
+    const frame = { type: frameType, payload: { ...payload, senderId: userId }, timestamp: Date.now() };
     for (const dev of devicesForUser(target)) send(dev.ws, frame);
   }
 

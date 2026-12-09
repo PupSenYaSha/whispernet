@@ -15,9 +15,6 @@
  *   }
  */
 
-import path from 'path';
-import fs from 'fs';
-
 export interface StickerPack {
   id: string;
   name: string;
@@ -25,7 +22,7 @@ export interface StickerPack {
   stickers: string[];
 }
 
-const DEFAULT_PACKS: StickerPack[] = [
+export const DEFAULT_PACKS: StickerPack[] = [
   {
     id: 'classic',
     name: 'Classic',
@@ -45,42 +42,6 @@ const DEFAULT_PACKS: StickerPack[] = [
     ],
   },
 ];
-
-let stickersDir: string | null = null;
-
-export function setStickersDir(dir: string): void {
-  stickersDir = dir;
-}
-
-export function getStickersDir(): string | null {
-  return stickersDir;
-}
-
-export function getStickerPacks(): StickerPack[] {
-  if (!stickersDir) return DEFAULT_PACKS;
-  const packs: StickerPack[] = [];
-  try {
-    for (const entry of fs.readdirSync(stickersDir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const manifestPath = path.join(stickersDir, entry.name, 'manifest.json');
-      try {
-        const raw = fs.readFileSync(manifestPath, 'utf-8');
-        const parsed = JSON.parse(raw) as Partial<StickerPack> & { id?: string };
-        packs.push({
-          id: parsed.id || entry.name,
-          name: parsed.name || entry.name,
-          emoji: parsed.emoji || '📦',
-          stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
-        });
-      } catch {
-        // пакет без манифеста пропускается
-      }
-    }
-  } catch {
-    // директории нет — отдаём дефолт
-  }
-  return packs.length > 0 ? packs : DEFAULT_PACKS;
-}
 
 export function stickerUrl(packId: string, file: string): string {
   return `/api/sticker/${packId}/${encodeURIComponent(file)}`;

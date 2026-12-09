@@ -50,8 +50,8 @@ export function ChatArea({ showContacts: _showContacts, isMobile, onBack }: { sh
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <TopBar onSettingsClick={() => setShowSettings(true)} isMobile={isMobile} onBack={onBack} />
-      {state.searchOpen && <ChatSearch />}
       {pinned.length > 0 && !state.searchOpen && <PinnedBar channel={state.activeChannel} messages={pinned} />}
+      {!isDm && state.searchOpen && <ChatSearch />}
       <MessageList
         key={state.activeChannel}
         messages={currentMessages}

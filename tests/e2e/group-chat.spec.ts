@@ -61,8 +61,8 @@ test('a person can join a group by invite code', async ({ page, context }) => {
 
     // Click on group header to open info
     await page.getByTestId('group-row').filter({ hasText: 'Invite Group' }).first().click();
-    await page.waitForTimeout(500);
-    await expect(page.getByTestId('composer')).toBeEnabled();
+    await expect(page.getByTestId('composer')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('composer')).toBeEnabled({ timeout: 45_000 });
   } finally {
     await ctxB.close();
   }

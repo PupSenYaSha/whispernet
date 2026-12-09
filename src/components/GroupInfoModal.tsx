@@ -20,6 +20,8 @@ export function GroupInfoModal({ open, groupId, onClose, onGroupDeleted, onGroup
   const [editingDesc, setEditingDesc] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [addMemberNick, setAddMemberNick] = useState('');
+  const [addMemberBusy, setAddMemberBusy] = useState(false);
 
   useEscapeKey(onClose, open, 80);
 
@@ -89,6 +91,41 @@ export function GroupInfoModal({ open, groupId, onClose, onGroupDeleted, onGroup
     setBusy(false);
   };
 
+  const handleAddMember = async () => {
+    const nick = addMemberNick.trim();
+    if (!nick) return;
+    setAddMemberBusy(true);
+    setError(null);
+    try {
+      // Look up the user by nickname to get their id
+      const users = state.users;
+      const target = users.find((u: any) => u.nickname === nick);
+      if (!target) {
+        setError(t('user_not_found'));
+        setAddMemberBusy(false);
+        return;
+      }
+      if (target.id === state.userId) {
+        setError(t('cannot_add_self'));
+        setAddMemberBusy(false);
+        return;
+      }
+      const already = members.find((m: any) => m.userId === target.id);
+      if (already) {
+        setError(t('already_member'));
+        setAddMemberBusy(false);
+        return;
+      }
+      await addGroupMember(groupId!, target.id, 'member');
+      setAddMemberNick('');
+      setAddMemberBusy(false);
+      getGroupMembers(groupId!);
+    } catch {
+      setError(t('group_add_failed'));
+      setAddMemberBusy(false);
+    }
+  };
+
   const handleMakeAdmin = (member: any) => {
     setBusy(true);
     addGroupMember(groupId!, member.userId, 'admin');
@@ -112,7 +149,7 @@ export function GroupInfoModal({ open, groupId, onClose, onGroupDeleted, onGroup
             <div className="flex items-center gap-3">
               <Avatar userId={group.id} nickname={group.name} avatar={{ ext: null, updatedAt: null }} className="w-10 h-10 rounded-full" textClassName="text-[10px]" />
               <div>
-                <div className="text-[15px] font-bold text-fg-primary truncate max-w-xs">@{group.name}</div>
+                <div className="text-[15px] font-bold text-fg-primary truncate max-w-xs">{group.name}</div>
                 <div className="text-[11px] text-fg-muted">{group.myRole === 'admin' ? t('admin') : t('member')} • {group.memberCount} {t('members')} • {group.isChannel ? t('channel') : t('group')}</div>
               </div>
             </div>
@@ -172,15 +209,27 @@ export function GroupInfoModal({ open, groupId, onClose, onGroupDeleted, onGroup
                   </div>
 
                   <div className="px-4 py-3 rounded-xl bg-bg-tertiary border border-border-default">
-                    <div className="flex justify-between items-center mb-3">
+                    <div className="flex justify-between items-center mb-2">
                       <div className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">{t('members')}</div>
-                      <button
-                        onClick={() => { }}
-                        className="text-[12px] text-accent-primary hover:text-accent-primary/90"
-                      >
-                        {t('add_members')}
-                      </button>
+                      {isAdmin && (
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={addMemberNick}
+                            onChange={(e) => setAddMemberNick(e.target.value)}
+                            placeholder={t('add_member_nick')}
+                            className="flex-1 min-w-[120px] px-3 py-2 rounded-lg bg-bg-secondary border border-border-default text-[13px] text-fg-primary placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent-primary"
+                          />
+                          <button
+                            onClick={handleAddMember}
+                            disabled={addMemberBusy || !addMemberNick.trim()}
+                            className="px-3 py-2 rounded-lg bg-accent-primary text-accent-text text-[12px] font-medium hover:bg-accent-primary/90 transition-colors disabled:opacity-40"
+                          >
+                            {t('add')}
+                          </button>
+                        </div>
+                      )}
                     </div>
+                    {error && <p className="px-3 text-[12px] text-status-error">{error}</p>}
                     <div className="space-y-1">
                       {members.map((m: any) => (
                         <div key={m.userId} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-bg-secondary/50 transition-colors">

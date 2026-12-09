@@ -68,7 +68,7 @@ describe('group chats', () => {
     const rb = await b.register(uniqueNick('groupmsgb'), {});
     expect(rb.type).toBe('auth_success');
 
-    a.send('group_create', { name: 'Message Group' });
+    a.send('group_create', { name: 'Message Group', isChannel: true });
     const created = await a.waitFor('group_created', 5000);
     const groupId = created.payload.groupId;
 

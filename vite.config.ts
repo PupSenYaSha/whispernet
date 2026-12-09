@@ -80,9 +80,8 @@ export default defineConfig({
         // id and errors on one that is not in the graph - a declared dependency that nothing imports would
         // name a module that is not there.
         manualChunks(id) {
-          // @noble/* is the biggest thing in the bundle and its contents are keyed by the dependency
-          // versions, not by anything in this repository, so it is the most stable chunk there is.
           if (id.includes('node_modules/@noble/')) return 'crypto';
+          if (id.includes('node_modules/qrcode/') || id.includes('node_modules/html5-qrcode/')) return 'qr';
           if (id.includes('node_modules/react-dom/') ||
               id.includes('node_modules/react/') ||
               id.includes('node_modules/scheduler/')) return 'vendor';

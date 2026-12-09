@@ -604,15 +604,15 @@ export async function buildFileKeyMap(
     if (!jwk) continue;
     try {
       map[id] = `${ivB64}:${await wrapFileKeyFor(rawKey, jwk)}`;
-    } catch (e) {
-      console.error(`wrapFileKeyFor failed for ${id}:`, e);
+    } catch {
+      console.warn('[media] failed to wrap file key for recipient');
     }
   }
   if (channelMediaKeyB64) {
     try {
       map['channel'] = `${ivB64}:${await wrapFileKeyForChannel(rawKey, channelMediaKeyB64, ivB64)}`;
-    } catch (e) {
-      console.error('wrapFileKeyForChannel failed:', e);
+    } catch {
+      console.warn('[media] failed to wrap file key for channel');
     }
   }
   return map;

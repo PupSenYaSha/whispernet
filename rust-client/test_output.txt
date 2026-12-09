@@ -1,0 +1,370 @@
+﻿cargo :    Compiling cfg-if v1.0.5
+строка:1 знак:1
++ cargo test --manifest-path rust-client\Cargo.toml crypto 2>&1 | Out-F ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling cfg-if v1.0.5:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling windows-link v0.2.1
+   Compiling smallvec v1.16.5
+   Compiling zerofrom v0.1.8
+   Compiling getrandom v0.2.17
+   Compiling stable_deref_trait v1.2.1
+   Compiling once_cell v1.21.4
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.6.4
+   Compiling yoke v0.8.4
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling windows-targets v0.52.6
+   Compiling pin-project-lite v0.2.17
+   Compiling zerovec v0.11.9
+   Compiling scopeguard v1.2.0
+   Compiling windows-sys v0.61.2
+   Compiling lock_api v0.4.14
+   Compiling zerocopy v0.8.63
+   Compiling generic-array v0.14.7
+   Compiling parking_lot_core v0.9.12
+   Compiling crypto-common v0.1.7
+   Compiling parking_lot v0.12.5
+   Compiling tinystr v0.8.5
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling bytes v1.12.1
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling windows-sys v0.52.0
+   Compiling itoa v1.0.19
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling tracing-core v0.1.36
+   Compiling log v0.4.35
+   Compiling cpufeatures v0.2.17
+   Compiling icu_properties v2.4.0
+   Compiling tracing v0.1.44
+   Compiling icu_normalizer v2.4.0
+   Compiling bitflags v2.13.2
+   Compiling percent-encoding v2.3.2
+   Compiling socket2 v0.6.5
+   Compiling form_urlencoded v1.2.2
+   Compiling mio v1.2.5
+   Compiling bytemuck v1.25.2
+   Compiling idna_adapter v1.2.2
+   Compiling ahash v0.8.12
+   Compiling subtle v2.6.1
+   Compiling futures-core v0.3.34
+   Compiling tokio v1.54.1
+   Compiling idna v1.1.0
+   Compiling block-buffer v0.10.4
+   Compiling windows-result v0.2.0
+   Compiling futures-sink v0.3.34
+   Compiling ttf-parser v0.25.1
+   Compiling accesskit v0.16.3
+   Compiling simd-adler32 v0.3.10
+   Compiling windows-strings v0.1.0
+   Compiling url v2.5.8
+   Compiling digest v0.10.7
+   Compiling windows_x86_64_msvc v0.48.5
+   Compiling emath v0.29.1
+   Compiling futures-task v0.3.34
+   Compiling owned_ttf_parser v0.25.1
+   Compiling raw-window-handle v0.6.2
+   Compiling adler2 v2.0.1
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling arrayvec v0.7.8
+   Compiling slab v0.4.12
+   Compiling fnv v1.0.7
+   Compiling futures-util v0.3.34
+   Compiling http v0.2.12
+   Compiling immutable-chunkmap v2.1.5
+   Compiling ab_glyph v0.2.32
+   Compiling windows-core v0.58.0
+   Compiling ecolor v0.29.1
+   Compiling windows-targets v0.48.5
+   Compiling httparse v1.10.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling cursor-icon v1.2.0
+   Compiling nohash-hasher v0.2.0
+   Compiling smol_str v0.2.2
+   Compiling epaint_default_fonts v0.29.1
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.3
+   Compiling dpi v0.1.2
+   Compiling epaint v0.29.1
+   Compiling winit v0.30.13
+   Compiling indexmap v2.14.2
+   Compiling windows-sys v0.48.0
+   Compiling num-traits v0.2.19
+   Compiling windows v0.58.0
+   Compiling accesskit_consumer v0.24.3
+   Compiling tokio-util v0.7.20
+   Compiling serde_core v1.0.229
+   Compiling crc32fast v1.5.4
+   Compiling miniz_oxide v0.9.1
+   Compiling schannel v0.1.30
+   Compiling ppv-lite86 v0.2.21
+   Compiling inout v0.1.4
+   Compiling try-lock v0.2.5
+   Compiling error-code v3.4.0
+   Compiling zeroize v1.9.1
+   Compiling static_assertions v1.1.0
+   Compiling rand_chacha v0.3.1
+   Compiling clipboard-win v5.4.3
+   Compiling want v0.3.2
+   Compiling cipher v0.4.4
+   Compiling native-tls v0.2.18
+   Compiling flate2 v1.1.11
+   Compiling h2 v0.3.27
+   Compiling glutin_wgl_sys v0.6.1
+   Compiling glutin_egl_sys v0.7.1
+   Compiling egui v0.29.1
+   Compiling http-body v0.4.6
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling futures-channel v0.3.34
+   Compiling universal-hash v0.5.1
+   Compiling socket2 v0.5.10
+   Compiling libloading v0.8.9
+   Compiling pxfm v0.1.30
+   Compiling accesskit_windows v0.23.2
+   Compiling httpdate v1.0.3
+   Compiling opaque-debug v0.3.1
+   Compiling tower-service v0.3.3
+   Compiling hyper v0.14.32
+   Compiling polyval v0.6.2
+   Compiling accesskit_winit v0.22.4
+   Compiling moxcms v0.8.1
+   Compiling serde v1.0.229
+   Compiling glutin v0.32.3
+   Compiling thiserror v1.0.69
+   Compiling png v0.18.1
+   Compiling tokio-native-tls v0.3.1
+   Compiling memoffset v0.9.1
+   Compiling arboard v3.7.0
+   Compiling rand v0.8.8
+   Compiling zmij v1.0.23
+   Compiling webbrowser v1.2.6
+   Compiling sha1 v0.10.7
+   Compiling hashbrown v0.14.5
+   Compiling http v1.6.0
+   Compiling utf-8 v0.7.6
+   Compiling ryu v1.0.23
+   Compiling simdutf8 v0.1.5
+   Compiling memchr v2.8.3
+   Compiling byteorder v1.5.1
+   Compiling option-ext v0.2.0
+   Compiling cpufeatures v0.3.1
+   Compiling signature v2.2.0
+   Compiling data-encoding v2.11.1
+   Compiling glow v0.14.2
+   Compiling base64 v0.21.7
+   Compiling core_detect v1.0.0
+   Compiling byteorder-lite v0.1.0
+   Compiling web-time v1.1.0
+   Compiling egui-winit v0.29.1
+   Compiling image v0.25.10
+   Compiling egui_glow v0.29.1
+   Compiling encoding_rs v0.8.44
+   Compiling rustls-pemfile v1.0.4
+   Compiling tungstenite v0.21.0
+   Compiling serde_json v1.0.157
+   Compiling ed25519 v2.2.3
+   Compiling curve25519-dalek v5.0.0
+   Compiling dirs-sys v0.4.1
+   Compiling hashlink v0.9.1
+   Compiling serde_urlencoded v0.7.1
+   Compiling libsqlite3-sys v0.28.0
+   Compiling hyper-tls v0.5.0
+   Compiling curve25519-dalek v4.1.3
+   Compiling glutin-winit v0.5.0
+   Compiling winapi v0.3.9
+   Compiling ghash v0.5.1
+   Compiling getrandom v0.4.3
+   Compiling aes v0.8.4
+   Compiling ctr v0.9.2
+   Compiling winreg v0.50.0
+   Compiling sha2 v0.10.9
+   Compiling aead v0.5.2
+   Compiling sync_wrapper v0.1.2
+   Compiling fallible-iterator v0.3.0
+   Compiling ipnet v2.12.3
+   Compiling mime v0.3.18
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling rand_core v0.10.1
+   Compiling rusqlite v0.31.0
+   Compiling x25519-dalek v3.0.0
+   Compiling reqwest v0.11.27
+   Compiling ed25519-dalek v2.2.0
+   Compiling aes-gcm v0.10.3
+   Compiling eframe v0.29.1
+   Compiling uuid v1.29.1
+   Compiling dirs v5.0.1
+   Compiling tokio-tungstenite v0.21.0
+   Compiling chrono v0.4.45
+   Compiling base64 v0.22.1
+   Compiling whispernet-rust v1.0.0 (C:\Users\1235\Documents\whispernet\rust-client)
+warning: unused variable: `user`
+   --> src\screens\auth.rs:161:20
+    |
+161 |                 Ok(user) => {
+    |                    ^^^^ help: if this is intentional, prefix it with an underscore: `_user`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `POW_BITS_DEFAULT` is never used
+  --> src\crypto.rs:33:11
+   |
+33 | pub const POW_BITS_DEFAULT: u32 = 8;
+   |           ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `from_bytes`, `verifying_key`, `identity_public_base64`, `verifying_key_bytes`, and `diffie_hellman` are never used
+   --> src\crypto.rs:80:12
+    |
+ 66 | impl IdentityKeys {
+    | ----------------- associated items in this implementation
+...
+ 80 |     pub fn from_bytes(x25519_secret_bytes: [u8; 32], signing_key: SigningKey) -> Self {
+    |            ^^^^^^^^^^
+...
+ 86 |     pub fn verifying_key(&self) -> VerifyingKey {
+    |            ^^^^^^^^^^^^^
+...
+ 92 |     pub fn identity_public_base64(&self) -> String {
+    |            ^^^^^^^^^^^^^^^^^^^^^^
+...
+ 97 |     pub fn verifying_key_bytes(&self) -> [u8; 32] {
+    |            ^^^^^^^^^^^^^^^^^^^
+...
+116 |     pub fn diffie_hellman(&self, their_public: &[u8; 32]) -> [u8; 32] {
+    |            ^^^^^^^^^^^^^^
+
+warning: method `verify_signature` is never used
+   --> src\crypto.rs:164:12
+    |
+141 | impl SignedPreKey {
+    | ----------------- method in this implementation
+...
+164 |     pub fn verify_signature(&self, identity_keys: &IdentityKeys) -> bool {
+    |            ^^^^^^^^^^^^^^^^
+
+warning: field `signed_prekey_signature` is never read
+   --> src\crypto.rs:197:9
+    |
+195 | pub struct X3dhInitiation {
+    |            -------------- field in this struct
+196 |     pub ephemeral_public: [u8; 32],
+197 |     pub signed_prekey_signature: [u8; 64],
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `X3dhInitiation` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: associated function `from_bytes` is never used
+   --> src\crypto.rs:282:8
+    |
+273 | impl RatchetHeader {
+    | ------------------ associated function in this implementation
+...
+282 |     fn from_bytes(bytes: &[u8]) -> Option<Self> {
+    |        ^^^^^^^^^^
+
+warning: struct `AesGcmEnvelope` is never constructed
+   --> src\crypto.rs:487:12
+    |
+487 | pub struct AesGcmEnvelope {
+    |            ^^^^^^^^^^^^^^
+
+warning: function `sha256` is never used
+   --> src\crypto.rs:580:8
+    |
+580 | pub fn sha256(input: &[u8]) -> Vec<u8> {
+    |        ^^^^^^
+
+warning: methods `save_current_user`, `create_dm_channel`, `get_dm_messages`, `get_prekey_bundle`, `save_ratchet_session`, and `get_ratchet_session` are never used
+   --> src\db.rs:227:12
+    |
+ 10 | impl Database {
+    | ------------- methods in this implementation
+...
+227 |     pub fn save_current_user(&self, user: &User) -> rusqlite::Result<()> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+370 |     pub fn create_dm_channel(&self, user_id_a: &str, user_id_b: &str) -> rusqlite::Result<String> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+381 |     pub fn get_dm_messages(&self, channel_id: &str, limit: i64) -> rusqlite::Result<Vec<DirectMessage>> {
+    |            ^^^^^^^^^^^^^^^
+...
+447 |     pub fn get_prekey_bundle(&self, user_id: &str) -> rusqlite::Result<Option<(String, i32, String, String)>> {
+    |            ^^^^^^^^^^^^^^^^^
+...
+458 |     pub fn save_ratchet_session(&self, peer_user_id: &str, chain_key: &str, root_key: Option<&str>, message_number: u64, remote_ide...
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+469 |     pub fn get_ratchet_session(&self, peer_user_id: &str) -> rusqlite::Result<Option<(String, Option<String>, u64, String)>> {
+    |            ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `confirm_password` and `loading` are never read
+  --> src\screens\auth.rs:9:9
+   |
+ 6 | pub struct AuthScreen {
+   |            ---------- fields in this struct
+...
+ 9 |     pub confirm_password: String,
+   |         ^^^^^^^^^^^^^^^^
+...
+12 |     pub loading: bool,
+   |         ^^^^^^^
+
+warning: methods `show` and `handle_submit` are never used
+   --> src\screens\auth.rs:39:12
+    |
+ 34 | impl AuthScreen {
+    | --------------- methods in this implementation
+...
+ 39 |     pub fn show(&mut self, ui: &mut egui::Ui, db: &Database) -> Option<Screen> {
+    |            ^^^^
+...
+130 |     fn handle_submit(&mut self, db: &Database) -> Option<Screen> {
+    |        ^^^^^^^^^^^^^
+
+warning: `whispernet-rust` (bin "whispernet-rust" test) generated 11 warnings (run `cargo fix --bin "whispernet-rust" -p whispernet-rust --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 03s
+     Running unittests src\main.rs (rust-client\target\debug\deps\whispernet_rust-6d25f33c72850c22.exe)
+
+running 6 tests
+test crypto::tests::safety_number_deterministic_and_order_independent ... ok
+test crypto::tests::roundtrip_aes_gcm_bound ... ok
+test crypto::tests::roundtrip_aes_gcm_unbound ... ok
+test crypto::tests::ratchet_roundtrip ... FAILED
+test crypto::tests::x3dh_roundtrip ... FAILED
+test crypto::tests::signed_prekey_verifies ... ok
+
+failures:
+
+---- crypto::tests::ratchet_roundtrip stdout ----
+
+thread 'crypto::tests::ratchet_roundtrip' (8408) panicked at src\crypto.rs:345:15:
+copy_from_slice: source slice length (16) does not match destination slice length (32)
+
+---- crypto::tests::x3dh_roundtrip stdout ----
+
+thread 'crypto::tests::x3dh_roundtrip' (16108) panicked at src\crypto.rs:619:9:
+assertion `left == right` failed
+  left: [31, 4, 70, 18, 241, 253, 73, 139, 33, 14, 169, 163, 31, 133, 22, 253, 221, 239, 165, 227, 156, 49, 235, 45, 32, 175, 248, 199, 243, 153, 213, 107]
+ right: [210, 40, 190, 41, 92, 71, 119, 169, 186, 126, 107, 210, 168, 158, 172, 40, 189, 88, 86, 184, 193, 180, 36, 202, 73, 90, 27, 224, 250, 130, 247, 16]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    crypto::tests::ratchet_roundtrip
+    crypto::tests::x3dh_roundtrip
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--bin whispernet-rust`

@@ -315,6 +315,7 @@ getMyPublicKey: () => JsonWebKey | null;
   backupHistory: () => Promise<void>;
   restoreHistory: () => Promise<any>;
   openGroupCreate: () => void;
+  openGroupInfo: (groupId: string) => void;
   subscribePush: (subscription: PushSubscription) => Promise<void>;
   unsubscribePush: () => Promise<void>;
   getVapidPublicKey: () => Promise<string | null>;

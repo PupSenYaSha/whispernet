@@ -35,19 +35,14 @@ function loadFilters(): Record<string, Filter> {
 }
 
 export function ChatList({ onSelect }: { onSelect?: () => void }) {
-  const { state, dispatch, openDm, openGeneral, openProfile, refreshContacts, searchUsers, getGroupHistory, openGroupCreate, t } = useConnection();
-  const [query, setQuery] = useState('');
+  const { state, dispatch, openDm, openGeneral, openProfile, refreshContacts, searchUsers, getGroupHistory, openGroupCreate, openGroupInfo, t } = useConnection();
   const [filters, setFilters] = useState<Record<string, Filter>>(loadFilters);
   const [showFilters, setShowFilters] = useState(false);
+  const [query, setQuery] = useState('');
   const activeChannel = state.activeChannel;
   const filter = filters[activeChannel] || 'all';
 
   useEffect(() => { refreshContacts(); }, [refreshContacts]);
-
-  // cleared as soon as there is anything typed, so a stale result list is never left sitting under the
-  // conversation list pretending to be an answer
-  const trimmed = query.trim();
-  const searching = trimmed.length > 0;
 
   const setFilter = (next: Filter) => {
     const updated = { ...filters, [activeChannel]: next };
@@ -60,17 +55,18 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
     [state.unreadByChannel]
   );
 
+  const trimmed = query.trim();
+  const searching = trimmed.length > 0;
   const visibleContacts = useMemo(() => {
     let list = state.contacts;
-    // the public room is not in this list, so the people filter only ever hides it
     if (filter === 'unread') list = list.filter((c) => (state.unreadByChannel[c.id] || 0) > 0);
     if (trimmed) list = list.filter((c) => c.nickname.toLowerCase().includes(trimmed.toLowerCase()));
     return list;
   }, [state.contacts, state.unreadByChannel, filter, trimmed]);
 
-  const unreadFilterEmpty = filter === 'unread' && !searching && visibleContacts.length === 0 && totalUnread > 0;
+  const unreadFilterEmpty = filter === 'unread' && visibleContacts.length === 0 && totalUnread > 0;
   const generalUnread = state.unreadByChannel['general'] || 0;
-  const showGeneral = !searching && (filter !== 'personal') && !(filter === 'unread' && generalUnread === 0);
+  const showGeneral = filter !== 'personal' && !(filter === 'unread' && generalUnread === 0);
 
   return (
     <div className="w-full h-full flex flex-col bg-bg-secondary border-r border-border-default">
@@ -114,6 +110,8 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
         </div>
       </div>
 
+
+
       <div className="px-3 py-2.5">
         <input
           data-testid="user-search"
@@ -121,7 +119,6 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            // the server does the matching for people; the list only filters what is already loaded
             if (e.key === 'Enter' && query.trim()) searchUsers(query.trim());
           }}
           placeholder={t('search_placeholder')}
@@ -135,9 +132,8 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
           <div className="p-2">
             <ChatRow
               nickname={t('general')}
-              subtitle={t('global_chat_desc')}
               unread={generalUnread}
-              active={!searching && activeChannel === 'general'}
+              active={activeChannel === 'general'}
               onClick={() => { openGeneral(); onSelect?.(); }}
               icon={<div className="w-12 h-12 rounded-2xl bg-accent-primary/20 flex items-center justify-center flex-shrink-0">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--color-accent-primary))" strokeWidth="2">
@@ -148,30 +144,35 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
           </div>
         )}
 
-        {searching && state.searchResults.length > 0 && (
+        {searching && (
           <>
-            <div className="px-4 py-2">
-              <span className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">{t('search_results')}</span>
-            </div>
-            <div className="p-2 space-y-0.5">
-              {state.searchResults.map((user) => (
-                <ChatRow
-                  key={user.id}
-                  nickname={user.nickname}
-                  subtitle={undefined}
-                  online={user.online}
-                  unread={0}
-                  active={false}
-                  onClick={() => { openDm(user.id, user.nickname); setQuery(''); onSelect?.(); }}
-                  avatar={<Avatar userId={user.id} nickname={user.nickname} avatar={state.avatars[user.id]} className="w-12 h-12 rounded-2xl" textClassName="text-[13px]" />}
-                />
-              ))}
-            </div>
+            {state.searchResults.length > 0 && (
+              <>
+                <div className="px-4 py-2">
+                  <span className="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">{t('search_results')}</span>
+                </div>
+                <div className="p-2 space-y-0.5">
+                  {state.searchResults.map((user) => (
+                    <ChatRow
+                      key={user.id}
+                      nickname={user.nickname}
+                      subtitle={undefined}
+                      online={user.online}
+                      unread={0}
+                      active={false}
+                      onClick={() => { openDm(user.id, user.nickname); setQuery(''); onSelect?.(); }}
+                      onAvatarClick={() => openProfile(user.id)}
+                      onNicknameClick={() => openProfile(user.id)}
+                      avatar={<Avatar userId={user.id} nickname={user.nickname} avatar={{ ext: null, updatedAt: null }} className="w-12 h-12 rounded-2xl" textClassName="text-[13px]" />}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+            {state.searchResults.length === 0 && (
+              <p className="px-4 py-8 text-center text-[13px] text-fg-muted">{t('no_results')}</p>
+            )}
           </>
-        )}
-
-        {searching && state.searchResults.length === 0 && (
-          <p className="px-4 py-8 text-center text-[13px] text-fg-muted">{t('no_results')}</p>
         )}
 
         {!searching && (
@@ -193,6 +194,8 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
                     unread={state.unreadByChannel[contact.id] || 0}
                     active={activeChannel === contact.id}
                     onClick={() => { openDm(contact.id, contact.nickname); onSelect?.(); }}
+                    onAvatarClick={() => openProfile(contact.id)}
+                    onNicknameClick={() => openProfile(contact.id)}
                     avatar={<Avatar userId={contact.id} nickname={contact.nickname} avatar={state.avatars[contact.id]} className="w-12 h-12 rounded-2xl" textClassName="text-[13px]" />}
                   />
                 );
@@ -228,7 +231,7 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
                         : 'hover:bg-bg-tertiary text-fg-primary',
                     )}
                   >
-                    <div className="relative flex-shrink-0">
+                    <div className="relative flex-shrink-0 cursor-pointer" onClick={() => openGroupInfo?.(group.id)}>
                       <Avatar
                         userId={group.id}
                         nickname={group.name}
@@ -238,8 +241,8 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
                       />
                     </div>
                     <div className="min-w-0 flex-1 flex items-center gap-2">
-                      <span className={cn('text-[15px] block truncate', group.createdBy === state.userId ? 'font-bold' : 'font-semibold')}>
-                        @{group.name}
+                      <span className={cn('text-[15px] block truncate cursor-pointer', group.createdBy === state.userId ? 'font-bold' : 'font-semibold')} onClick={() => openGroupInfo?.(group.id)}>
+                        {group.name}
                       </span>
                       <span className="text-[12px] shrink-0 ml-auto text-fg-muted">
                         {group.memberCount} {t('members')}
@@ -261,9 +264,9 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
       <button
         data-testid="group-create"
         onClick={openGroupCreate}
-        className="w-full py-3 rounded-2xl bg-accent-primary text-accent-text text-[15px] font-semibold hover:brightness-110 transition-all flex items-center justify-center gap-2 mx-4 mb-4"
+        className="w-full py-2 rounded-xl bg-accent-primary text-accent-text text-[13px] font-medium hover:bg-accent-primary/90 transition-colors mx-4 mb-4"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mr-1.5">
           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
         </svg>
         {t('create_group')}
@@ -288,7 +291,7 @@ export function ChatList({ onSelect }: { onSelect?: () => void }) {
   );
 }
 
-function ChatRow({ nickname, subtitle, online, unread, active, onClick, avatar, icon }: {
+function ChatRow({ nickname, subtitle, online, unread, active, onClick, avatar, icon, onAvatarClick, onNicknameClick }: {
   nickname: string;
   subtitle?: string;
   online?: boolean;
@@ -297,6 +300,8 @@ function ChatRow({ nickname, subtitle, online, unread, active, onClick, avatar, 
   onClick: () => void;
   avatar?: React.ReactNode;
   icon?: React.ReactNode;
+  onAvatarClick?: () => void;
+  onNicknameClick?: () => void;
 }) {
   const { t } = useConnection();
   const strong = unread > 0;
@@ -309,14 +314,14 @@ function ChatRow({ nickname, subtitle, online, unread, active, onClick, avatar, 
         active ? 'bg-accent-primary/10 text-accent-primary' : 'hover:bg-bg-tertiary text-fg-primary',
       )}
     >
-      <div className="relative flex-shrink-0">
+      <div className="relative flex-shrink-0 cursor-pointer" onClick={onAvatarClick}>
         {icon || avatar}
         {online && (
           <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-status-success border-[2.5px] border-bg-secondary" />
         )}
       </div>
       <div className="min-w-0 flex-1 flex items-center gap-2">
-        <span className={cn('text-[15px] block truncate', strong ? 'font-bold' : 'font-semibold')}>
+        <span className={cn('text-[15px] block truncate cursor-pointer', strong ? 'font-bold' : 'font-semibold')} onClick={onNicknameClick}>
           {nickname.startsWith('@') ? nickname : `@${nickname}`}
         </span>
         {subtitle && (

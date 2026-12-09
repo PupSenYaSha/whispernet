@@ -318,8 +318,8 @@ export async function sealForDevices(
         body: await sealForDevice(target.accountId, target.deviceId, target.bundle, plaintext),
       });
       if (target.accountId === peerId) forPeer++;
-    } catch (e) {
-      console.warn(`[ratchet] no body for device ${target.deviceId}:`, (e as Error).message);
+    } catch {
+      console.warn('[ratchet] missing encrypted body for target device');
       failedDevices.push(target.deviceId);
     }
   }
@@ -409,8 +409,8 @@ export async function sealForGroupDevices(
         body: await sealForDevice(target.accountId, target.deviceId, target.bundle, plaintext),
       });
       if (target.accountId !== myId) forMembers++;
-    } catch (e) {
-      console.warn(`[ratchet] no body for device ${target.deviceId}:`, (e as Error).message);
+    } catch {
+      console.warn('[ratchet] missing encrypted body for target device');
       failedDevices.push(target.deviceId);
     }
   }
@@ -591,13 +591,14 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+import { decryptMessage } from './crypto';
+
 async function openEnvelope(
   body: { ciphertext: string; iv: string; encryptedKeys: Record<string, string> },
   privateKeyJwk?: JsonWebKey | null,
 ): Promise<string | null> {
   if (!myId || !privateKeyJwk) return null;
   try {
-    const { decryptMessage } = await import('./crypto');
     return await decryptMessage(body, myId, privateKeyJwk);
   } catch {
     return null;
@@ -617,10 +618,11 @@ export function myIdentityKeyBase64(): string | null {
  * either side has not published a key yet, because a number derived from one key alone could never match
  * anything and would only ever look like an attack.
  */
+import { generateSafetyNumber } from './crypto';
+
 export async function safetyNumber(peerIdentityKeyB64?: string | null): Promise<string | null> {
   const mine = myIdentityKeyBase64();
   if (!mine) return null;
-  const { generateSafetyNumber } = await import('./crypto');
   return generateSafetyNumber(mine, peerIdentityKeyB64);
 }
 

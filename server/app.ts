@@ -9,10 +9,11 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import { resolveUploadTokenUser } from './uploadTokens.js';
+import { restAuthRegister, restAuthLogin } from './restAuth.js';
 import { existsSync } from 'fs';
 import { handleConnection, startHeartbeatCheck, getTotalConnections, flushSessionWrites, terminateAllConnections } from './handlers.js';
 import { getVapidPublicKey } from './push.js';
-import { initializeDatabase, getMediaDir, getAvatarDir, getUserProfile, closeDatabase, getDataDir, savePushSubscription, getPushSubscriptions, removePushSubscription, stripDmSenderMetadata } from './database.js';
+import { initializeDatabase, getMediaDir, getAvatarDir, getUserProfile, closeDatabase, getDataDir, savePushSubscription, removePushSubscription, stripDmSenderMetadata } from './database.js';
 import {
   UPLOAD_RATE_LIMIT,
   UPLOAD_RATE_WINDOW,
@@ -304,6 +305,9 @@ export function createApp(clientDir?: string) {
 
   app.get('/health', async () => ({ status: 'ok' }));
 
+  app.post('/api/auth/register', async (req, reply) => restAuthRegister(req, reply));
+  app.post('/api/auth/login', async (req, reply) => restAuthLogin(req, reply));
+
   app.get('/api/vapid-public-key', async () => {
     const key = getVapidPublicKey();
     if (!key) {
@@ -323,9 +327,9 @@ export function createApp(clientDir?: string) {
     return { ok: true };
   });
 
-  app.post('/api/push-unsubscribe', async (req, reply) => {
-    const { deviceId } = req.body as any;
-    const userId = (req.query as any).userId || (req.headers['x-user-id'] as string) || 'anonymous';
+  app.post('/api/push-unsubscribe', async (_req, _reply) => {
+    const { deviceId } = _req.body as any;
+    const userId = (_req.query as any).userId || (_req.headers['x-user-id'] as string) || 'anonymous';
     await removePushSubscription(userId, deviceId || 'unknown');
     return { ok: true };
   });

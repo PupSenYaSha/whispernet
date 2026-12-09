@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useReducer, ReactNode } from 'react';
-import type { User, AppSettings, Message, Session, BannedUser, AvatarUpdate, ProfileInfo } from './types';
+import type { User, AppSettings, Message, Session, BannedUser, AvatarUpdate, ProfileInfo, Group } from './types';
 import { generateKeyPair, encryptMessage, decryptMessage } from './crypto';
 import { encryptPrivateKey, decryptPrivateKey, isEncryptedBundle, isKeyBackup, type KeyBackup } from './crypto-keys';
 import { storePassword, readStoredAuth, clearStoredAuth, retireLegacyFingerprint } from './device-crypto';
@@ -47,6 +47,7 @@ import { isAppLockSet, setAppLocked, isAppLocked } from './appLock';
 import { SettingsPanel } from './components/SettingsPanel';
 import { ProfileModal } from './components/ProfileModal';
 import { GroupCreateModal } from './components/GroupCreateModal';
+import { GroupInfoModal } from './components/GroupInfoModal';
 import { ReportModal } from './components/ReportModal';
 import { Avatar } from './components/Avatar';
 import { CallWindow } from './components/CallWindow';
@@ -359,7 +360,7 @@ export function connectionReducer(state: ConnectionState, action: ConnectionActi
       // ago. `stateRef` is refreshed by an effect, so two toggles in the same tick read the same list and
       // the second undid the first - and the caller then wrote that stale whole-map snapshot back to disk,
       // taking every other conversation's pins with it.
-      const current = state.pinned[action.channel] || [];
+      const current = state.pinned[action.channel] ?? [];
       const next = current.some((m: Message) => m.id === action.messageId)
         ? current.filter((m: Message) => m.id !== action.messageId)
         // Only the id is kept. See `pins.ts`, and `savePinned` for why the cap lives there.
@@ -469,6 +470,10 @@ export function connectionReducer(state: ConnectionState, action: ConnectionActi
       return { ...state, incomingCall: { peerId: action.peerId, callId: action.callId } };
     case 'CLEAR_INCOMING_CALL':
       return { ...state, incomingCall: null };
+    case 'SET_GROUPS':
+      return { ...state, groups: action.groups };
+    case 'SET_CURRENT_GROUP':
+      return { ...state, currentGroup: action.group };
     case 'SET_GROUP_MEMBERS':
       return {
         ...state,
@@ -565,6 +570,9 @@ const bundleKeepAliveRef = useRef<NodeJS.Timeout | null>(null);
   const [bannedUsers, setBannedUsers] = useState<BannedUser[]>([]);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [iceCandidates, setIceCandidates] = useState<{ candidate: any; peerId: string; callId: string }[]>([]);
 
   /**
    * Asks the server for this account's key backup and waits briefly for it.
@@ -1456,6 +1464,9 @@ const markRead = useCallback((channel: string, upTo: number) => {
       console.error('Could not re-encrypt an edited message:', e);
       return false;
     }
+  // buildEncryptKeys and ttlSeconds are stable module-level helpers; ensureGroupKey is declared lower
+  // in this module and referencing it here would hit the temporal dead zone.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildEncryptKeys, ttlSeconds]);
 
   /**
@@ -1576,7 +1587,7 @@ const connect = useCallback((nickname: string, password: string, isRegister: boo
               adoptServerDeviceId(message.payload.deviceId);
     if (message.payload.uploadToken) {
       setUploadToken(message.payload.uploadToken);
-      try { localStorage.setItem('wn_upload_token', message.payload.uploadToken); } catch { /* private mode */ }
+      try { sessionStorage.setItem('wn_upload_token', message.payload.uploadToken); } catch { /* private mode */ }
     }
               setIsAdmin(message.payload.role === 'admin');
               accountId = message.payload.userId || '';
@@ -2017,8 +2028,9 @@ case 'typing':
               if (message.payload?.rejected || message.payload?.ended) {
                 dispatch({ type: 'CLEAR_ACTIVE_CALL' });
                 dispatch({ type: 'CLEAR_INCOMING_CALL' });
+              } else if (message.payload?.candidate && message.payload.senderId) {
+                setIceCandidates(prev => [...prev.filter(c => c.callId !== message.payload.callId), { candidate: message.payload.candidate, peerId: message.payload.senderId, callId: message.payload.callId }]);
               }
-              // ICE candidates are relayed to the CallWindow via the parent's onCandidate callback
               break;
              case 'session_revoked':
               if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: 'get_sessions', payload: {} }));
@@ -2069,6 +2081,54 @@ case 'typing':
               }
               break;
             }
+            case 'group_created': {
+              const { groupId, name, role, inviteCode, isChannel } = message.payload || {};
+              if (typeof groupId === 'string' && typeof name === 'string') {
+                const group: Group = {
+                  id: groupId,
+                  name,
+                  description: '',
+                  createdBy: userIdRef.current ?? '',
+                  createdAt: Date.now(),
+                  isPrivate: !isChannel,
+                  isChannel: !!isChannel,
+                  inviteCode: typeof inviteCode === 'string' ? inviteCode : null,
+                  myRole: typeof role === 'string' ? role : 'member',
+                  memberCount: 1,
+                };
+                dispatch({ type: 'SET_GROUPS', groups: [...stateRef.current.groups, group] });
+              }
+              break;
+            }
+            case 'group_joined': {
+              const { groupId, name, role } = message.payload || {};
+              if (typeof groupId === 'string' && typeof name === 'string') {
+                const exists = stateRef.current.groups.some((g) => g.id === groupId);
+                if (!exists) {
+                  const group: Group = {
+                    id: groupId,
+                    name,
+                    description: '',
+                    createdBy: '',
+                    createdAt: Date.now(),
+                    isPrivate: true,
+                    isChannel: false,
+                    inviteCode: null,
+                    myRole: typeof role === 'string' ? role : 'member',
+                    memberCount: 0,
+                  };
+                  dispatch({ type: 'SET_GROUPS', groups: [...stateRef.current.groups, group] });
+                }
+              }
+              break;
+            }
+            case 'group_list': {
+              const { groups } = message.payload || {};
+              if (Array.isArray(groups)) {
+                dispatch({ type: 'SET_GROUPS', groups });
+              }
+              break;
+            }
             case 'system_message':
               dispatch({ type: 'ADD_MESSAGE', message: { id: crypto.randomUUID(), senderId: 'system', senderNickname: '', text: message.payload.text, timestamp: Date.now(), isOwn: false } });
               break;
@@ -2081,8 +2141,10 @@ case 'typing':
                   dispatch({ type: 'SET_REPORT_STATUS', status: 'failed' });
                 }
               }
-              if (message.payload?.code === 'USER_NOT_FOUND' || message.payload?.code === 'FORBIDDEN') {
-                setAdminError(message.payload?.message || message.payload?.code || 'Error');
+              if (message.payload?.code === 'USER_NOT_FOUND') {
+                setAdminError(t('user_not_found'));
+              } else if (message.payload?.code === 'FORBIDDEN') {
+                setAdminError(message.payload?.message || 'Forbidden');
               }
               // A search that is refused leaves the panel spinning for ever, because only the results
               // frame ever cleared the flag. There is no cancel and no timeout, so one rate-limited query
@@ -2090,7 +2152,7 @@ case 'typing':
               if (message.payload?.code === 'INVALID_PAYLOAD' || message.payload?.code === 'RATE_LIMITED') {
                 dispatch({ type: 'SET_SEARCH_LOADING', loading: false });
               }
-              console.error('Server error:', message.payload);
+              console.error('Server error', typeof message.payload?.code === 'string' ? message.payload.code : '');
               break;
             case 'key_updated': {
               const nick = nicknameRef.current?.toLowerCase();
@@ -2201,6 +2263,9 @@ case 'typing':
     // with a key the user has since replaced. So are the notification helpers and the two admin calls
     // the frame handler reaches for, and `t` — which changes with the language and names the string a
     // message this device cannot read is shown under.
+  // readDmText, mergePublicKeys, readGroupText etc. are stable refs/callbacks declared elsewhere in this
+  // module; referencing them here would hit the temporal dead zone or churn the callback on every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readDmText, mergePublicKeys, scheduleContactsRefresh, updateTitle, adminGetBanned, adminReports, fireNotification, playNotifSound, t, flushPendingReads]);
 
   /**
@@ -2305,7 +2370,7 @@ case 'typing':
     // The upload token is a 24-hour bearer credential for this account's uploads. It was left in memory
     // and on disk, so every request after sign-out still carried it, and it survived into the next
     // account signed in on this tab until a fresh auth frame replaced it.
-    try { localStorage.removeItem('wn_upload_token'); } catch { /* private mode */ }
+    try { sessionStorage.removeItem('wn_upload_token'); } catch { /* private mode */ }
     setUploadToken('');
     // Pins are per device but per *account*, and they are about this account's conversations. Kept across a
     // reload, which is the point of them; not kept across a sign-out, which is not.
@@ -2932,7 +2997,7 @@ const prepareEncryptedMedia = useCallback(async (
     ws.send(JSON.stringify({ type: 'group_message', payload }));
     // the sender cannot decrypt its own ciphertext, so keep the plaintext to render our own message later
     rememberOwnMessageText(clientId, text.trim());
-  }, [ensureGroupKey]);
+  }, [ensureGroupKey, ttlSeconds]);
 
   const sendGroupImage = useCallback(async (groupId: string, file: File) => {
     const ws = wsRef.current;
@@ -2968,7 +3033,7 @@ const prepareEncryptedMedia = useCallback(async (
     const clientId = newClientMessageId();
     ws.send(JSON.stringify({ type: 'group_message', payload: { groupId, text: '', encrypted: { kind: 'group', ciphertext, iv }, ttl: ttlSeconds(), clientId } }));
     rememberOwnMessageText(clientId, plain);
-  }, [ensureGroupKey]);
+  }, [ensureGroupKey, ttlSeconds]);
 
   const sendGroupAudio = useCallback(async (groupId: string, file: File) => {
     const ws = wsRef.current;
@@ -3003,7 +3068,7 @@ const prepareEncryptedMedia = useCallback(async (
     const clientId = newClientMessageId();
     ws.send(JSON.stringify({ type: 'group_message', payload: { groupId, text: '', encrypted: { kind: 'group', ciphertext, iv }, ttl: ttlSeconds(), clientId } }));
     rememberOwnMessageText(clientId, plain);
-  }, [ensureGroupKey]);
+  }, [ensureGroupKey, ttlSeconds]);
 
   const getGroupHistory = useCallback(async (groupId: string, before?: number, limit?: number) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) throw new Error('offline');
@@ -3229,6 +3294,7 @@ const prepareEncryptedMedia = useCallback(async (
         loadGroups, createGroup, joinGroup, leaveGroup, openGroup, ensureGroupMembers, ensureGroupKey, sendGroupMessage, sendGroupImage, sendGroupAudio,
         getGroupHistory, getGroupInfo, getGroupMembers, addGroupMember, removeGroupMember, updateGroup, deleteGroup,
         openGroupCreate: () => setGroupCreateOpen(true),
+        openGroupInfo: (groupId: string) => { setSelectedGroupId(groupId); setGroupInfoOpen(true); },
         // Push notifications
         subscribePush,
         unsubscribePush,
@@ -3249,6 +3315,13 @@ const prepareEncryptedMedia = useCallback(async (
           <GroupCreateModal
             open={groupCreateOpen}
             onClose={() => setGroupCreateOpen(false)}
+          />
+        )}
+        {groupInfoOpen && selectedGroupId && (
+          <GroupInfoModal
+            open={groupInfoOpen}
+            groupId={selectedGroupId}
+            onClose={() => { setGroupInfoOpen(false); setSelectedGroupId(null); }}
           />
         )}
         {state.activeCall && (
@@ -3282,6 +3355,7 @@ const prepareEncryptedMedia = useCallback(async (
               })();
             }}
             connected={!!state.activeCall}
+            iceCandidates={state.activeCall ? iceCandidates.filter(c => c.peerId === state.activeCall!.peerId && c.callId === state.activeCall!.callId).map(c => c.candidate) : []}
           />
         )}
         {state.incomingCall && (

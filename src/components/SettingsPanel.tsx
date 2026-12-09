@@ -70,29 +70,6 @@ function Option({ label, icon, children, stacked }: { label: string; icon?: Reac
 }
 
 /**
- * What the operator of this server can and cannot see. Said plainly, because the alternative was
- * people finding out by trying: the words of a private message are between its two ends, but the
- * server does record who was in the conversation and when.
- */
-function PrivacyNotice() {
-  const { t } = useConnection();
-
-  return (
-    <div className="flex items-center gap-3 px-4 py-3.5">
-      <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-bg-tertiary to-bg-tertiary/60 border border-border-default flex items-center justify-center text-accent-primary flex-shrink-0">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </svg>
-      </div>
-      <div className="min-w-0">
-        <div className="text-[13px] font-semibold text-accent-primary">{t('privacy_e2ee_title')}</div>
-        <div className="text-[11.5px] text-fg-muted mt-0.5 leading-relaxed">{t('privacy_e2ee_note')}</div>
-      </div>
-    </div>
-  );
-}
-
-/**
  * Turning the passcode on and off.
  *
  * Establishing one asks for it twice, because a mistyped code nobody can see is a lock somebody cannot
@@ -316,14 +293,6 @@ const [banListOpen, setBanListOpen] = useState(false);
 const setScreenshotProt = useCallback((v: boolean) => {
     updateSettings({ screenshotProtection: v });
   }, [updateSettings]);
-const sendTyping = state.settings.sendTypingIndicators;
-const setSendTyping = useCallback((v: boolean) => {
-    updateSettings({ sendTypingIndicators: v });
-  }, [updateSettings]);
-const sendRead = state.settings.sendReadReceipts;
-const setSendRead = useCallback((v: boolean) => {
-    updateSettings({ sendReadReceipts: v });
-  }, [updateSettings]);
 
   // the notice's own clock, or a settings panel closed inside 2.5 s left a timer behind calling
   // setState on a component that is no longer there
@@ -431,12 +400,6 @@ const setSendRead = useCallback((v: boolean) => {
         <Option label={t('enable_notifications')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a3 3 0 0 1-3.46 0" /></svg>}>
           <Toggle checked={state.settings.notifications} onChange={(v) => updateSettings({ notifications: v })} />
         </Option>
-        <Option label={t('notification_preview')} stacked icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>}>
-          <div className="space-y-2">
-            <Toggle checked={state.settings.notificationPreview} onChange={(v) => updateSettings({ notificationPreview: v })} />
-            <p className="text-[11.5px] text-fg-muted leading-relaxed">{t('notification_preview_desc')}</p>
-          </div>
-        </Option>
         <Option label={t('message_sound')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" /></svg>}>
           <Toggle checked={state.settings.soundEnabled} onChange={(v) => updateSettings({ soundEnabled: v })} />
         </Option>
@@ -458,13 +421,6 @@ const setSendRead = useCallback((v: boolean) => {
         <Option label={t('screenshot_prot')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>}>
           <Toggle checked={screenshotProt} onChange={setScreenshotProt} />
         </Option>
-        <Option label={t('send_typing')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>}>
-          <Toggle checked={sendTyping} onChange={setSendTyping} />
-        </Option>
-        <Option label={t('send_read_receipts')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>}>
-          <Toggle checked={sendRead} onChange={setSendRead} />
-        </Option>
-        <PrivacyNotice />
       </Section>
 
       <Section title={t('sec_keys')}>

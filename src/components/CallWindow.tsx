@@ -24,9 +24,11 @@ interface CallWindowProps {
   onCandidate: (candidate: RTCIceCandidateInit) => void;
   /** Whether the call is currently connected (iceConnectionState === connected). */
   connected?: boolean;
+  /** ICE candidates received from the server via websocket. */
+  iceCandidates?: RTCIceCandidateInit[];
 }
 
-export function CallWindow({ peerId, isCaller, onHangUp, onOffer, onAnswer: _onAnswer, onCandidate, connected }: CallWindowProps) {
+export function CallWindow({ peerId, isCaller, onHangUp, onOffer, onAnswer: _onAnswer, onCandidate, connected, iceCandidates = [] }: CallWindowProps) {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -100,6 +102,17 @@ export function CallWindow({ peerId, isCaller, onHangUp, onOffer, onAnswer: _onA
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [startLocalMedia, createConnection]);
+
+  // Apply remote ICE candidates received via websocket
+  useEffect(() => {
+    const pc = pcRef.current;
+    if (!pc) return;
+    iceCandidates.forEach(candidate => {
+      if (candidate.candidate) {
+        pc.addIceCandidate(candidate).catch(() => { /* ignore failures */ });
+      }
+    });
+  }, [iceCandidates]);
 
   const handleHangUp = () => {
     pcRef.current?.close();

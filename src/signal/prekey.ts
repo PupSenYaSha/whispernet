@@ -419,11 +419,11 @@ export class PreKeyManager {
           this.nextOpkKeyId = typeof parsed.nextKeyId === 'number' && parsed.nextKeyId > 0 ? parsed.nextKeyId : 1;
         }
       }
-    } catch (e) {
+    } catch {
       // Fail closed, the same way `SessionManager.loadEncrypted` does. A store that could not be read has to
       // leave nothing behind, because what it leaves behind would be treated as this account's.
       this.clearMaterial();
-      console.error('[signal] failed to load prekey material:', e);
+      console.error('[signal] failed to load prekey material');
     }
   }
 
@@ -621,8 +621,8 @@ export class PreKeyManager {
       if (spkHistoryData) localStorage.setItem(this.spkHistoryKey, await encryptValue(this.encryptionKey, spkHistoryData));
       if (generation !== this.generation) return;
       localStorage.setItem(this.opkKey, await encryptValue(this.encryptionKey, opkData));
-    } catch (e) {
-      console.error('[signal] failed to persist prekey material:', e);
+    } catch {
+      console.error('[signal] failed to persist prekey material');
     }
   }
 

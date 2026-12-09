@@ -747,8 +747,8 @@ async rekey(newPassword: string): Promise<void> {
         // dropping those would convert a storage problem into a destroyed conversation.
         await this.writeStore(generation);
       }
-    } catch (e) {
-      console.error('[signal] failed to persist sessions:', e);
+    } catch {
+      console.error('[signal] failed to persist sessions');
     }
   }
 

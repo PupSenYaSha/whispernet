@@ -16,11 +16,14 @@ import { AudioPlayer } from './AudioPlayer';
 const draftKey = (channel: string) => channel || 'general';
 
 export function MessageInput() {
-  const { state, sendMessage, sendDm, sendImage, sendDmImage, sendAudio, sendDmAudio, sendGroupMessage, sendGroupImage, sendGroupAudio, blockedUsers, unblockUser, setReply, editingTarget, setEditing, editMessage, notifyTyping, t } = useConnection();
+  const { state, sendMessage, sendDm, sendImage, sendDmImage, sendAudio, sendDmAudio, sendGroupMessage, sendGroupImage, sendGroupAudio, startCall, blockedUsers, unblockUser, setReply, editingTarget, setEditing, editMessage, notifyTyping, t } = useConnection();
   const [hasText, setHasText] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioBlobUrl, setAudioBlobUrl] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -28,17 +31,12 @@ export function MessageInput() {
   const isConnected = state.status === 'connected';
   const isDm = state.activeChannel !== 'general';
   const dmTarget = isDm ? state.activeChannel : null;
-  const isGroup = isDm && !!dmTarget && dmTarget.startsWith('group:');
-  const groupId = isGroup ? dmTarget.slice(6) : null;
   const isBlockedChat = isDm && !!dmTarget && blockedUsers.some(b => b.id === dmTarget);
   const blockedNick = isBlockedChat ? (state.dmNames[dmTarget] || '') : '';
   const replyTo = state.replyTo;
   const isEditing = !!editingTarget;
-
-  // voice recording state
-  const [isRecording, setIsRecording] = useState(false);
-  const [audioBlobUrl, setAudioBlobUrl] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const isGroup = isDm && !!dmTarget && dmTarget.startsWith('group:');
+  const groupId = isGroup ? dmTarget.slice(6) : null;
 
   const autoResize = () => {
     const ta = textareaRef.current;
@@ -70,66 +68,6 @@ export function MessageInput() {
     setError(null);
     setDraft(draftKey(dmTarget || 'general'), '');
   }, [setReply, setEditing, dmTarget]);
-
-  const toggleVoiceRecording = async () => {
-    if (isRecording) {
-      const rec = mediaRecorderRef.current;
-      if (rec && rec.state !== 'inactive') rec.stop();
-      setIsRecording(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      rec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(chunks, { type: 'audio/webm' });
-        const url = URL.createObjectURL(blob);
-        setAudioBlobUrl(url);
-        setIsRecording(false);
-      };
-      rec.onerror = () => {
-        stream.getTracks().forEach(t => t.stop());
-        setIsRecording(false);
-        setError(t('voice_record_failed'));
-      };
-      mediaRecorderRef.current = rec;
-      rec.start();
-      setIsRecording(true);
-    } catch {
-      setError(t('voice_record_failed'));
-    }
-  };
-
-  const sendRecordedAudio = async () => {
-    if (!audioBlobUrl) return;
-    try {
-      const res = await fetch(audioBlobUrl);
-      const blob = await res.blob();
-      const file = new File([blob], 'voice.webm', { type: 'audio/webm' });
-      URL.revokeObjectURL(audioBlobUrl);
-      setAudioBlobUrl(null);
-      if (isGroup && groupId) {
-        await sendGroupAudio(groupId, file);
-      } else if (isDm && dmTarget) {
-        await sendDmAudio(dmTarget, file);
-      } else {
-        await sendAudio(file);
-      }
-    } catch (e) {
-      setError(t(mediaErrorKey(e)));
-    }
-  };
-
-  const cancelRecording = () => {
-    const rec = mediaRecorderRef.current;
-    if (rec && rec.state !== 'inactive') rec.stop();
-    rec?.stream?.getTracks?.().forEach(t => t.stop());
-    if (audioBlobUrl) { URL.revokeObjectURL(audioBlobUrl); setAudioBlobUrl(null); }
-    setIsRecording(false);
-  };
 
   // the composer is an uncontrolled textarea, so React reuses the same node when the channel
   // changes: without this a half typed message would follow the user into the next chat
@@ -228,6 +166,79 @@ export function MessageInput() {
     }
   };
 
+  const toggleVoiceRecording = async () => {
+    if (isRecording) {
+      const rec = mediaRecorderRef.current;
+      if (rec && rec.state !== 'inactive') rec.stop();
+      setIsRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        setAudioBlobUrl(url);
+        setIsRecording(false);
+      };
+      rec.onerror = () => {
+        stream.getTracks().forEach(t => t.stop());
+        setIsRecording(false);
+        setError(t('voice_record_failed'));
+      };
+      mediaRecorderRef.current = rec;
+      rec.start();
+      setIsRecording(true);
+    } catch {
+      setError(t('voice_record_failed'));
+    }
+  };
+
+  const sendRecordedAudio = async () => {
+    if (!audioBlobUrl) return;
+    try {
+      const res = await fetch(audioBlobUrl);
+      const blob = await res.blob();
+      const file = new File([blob], 'voice.webm', { type: 'audio/webm' });
+      URL.revokeObjectURL(audioBlobUrl);
+      setAudioBlobUrl(null);
+      if (isGroup && groupId) {
+        await sendGroupAudio(groupId, file);
+      } else if (isDm && dmTarget) {
+        await sendDmAudio(dmTarget, file);
+      } else {
+        await sendAudio(file);
+      }
+    } catch (e) {
+      setError(t(mediaErrorKey(e)));
+    }
+  };
+
+  const cancelRecording = () => {
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') rec.stop();
+    rec?.stream?.getTracks?.().forEach(t => t.stop());
+    if (audioBlobUrl) { URL.revokeObjectURL(audioBlobUrl); setAudioBlobUrl(null); }
+    setIsRecording(false);
+  };
+
+  const sendSticker = (packId: string, file: string) => {
+    if (!isConnected) return;
+    const stickerText = `[sticker:${packId}:${file}]`;
+    if (isGroup && groupId) {
+      void sendGroupMessage(groupId, stickerText);
+    } else if (isDm && dmTarget) {
+      void sendDm(dmTarget, stickerText);
+    } else {
+      void sendMessage(stickerText);
+    }
+    setStickerPickerOpen(false);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -259,19 +270,6 @@ export function MessageInput() {
       if (!isAbortError(e)) setError(t(mediaErrorKey(e)));
     }
     setUploading(false);
-  };
-
-  const sendSticker = (packId: string, file: string) => {
-    if (!isConnected) return;
-    const stickerText = `[sticker:${packId}:${file}]`;
-    if (isGroup && groupId) {
-      void sendGroupMessage(groupId, stickerText);
-    } else if (isDm && dmTarget) {
-      void sendDm(dmTarget, stickerText);
-    } else {
-      void sendMessage(stickerText);
-    }
-    setStickerPickerOpen(false);
   };
 
   return isBlockedChat ? (
@@ -353,6 +351,12 @@ export function MessageInput() {
           )}
         </button>
         <button type="button" disabled={!isConnected || uploading || isRecording}
+          onClick={() => setStickerPickerOpen(true)}
+          className="flex-shrink-0 w-11 h-11 rounded-2xl bg-bg-tertiary border border-border-default text-fg-muted flex items-center justify-center hover:bg-bg-hover hover:text-fg-primary disabled:opacity-30 transition-all"
+          aria-label={t('stickers')}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" /></svg>
+        </button>
+        <button type="button" disabled={!isConnected || uploading || isRecording}
           onClick={toggleVoiceRecording}
           className={`flex-shrink-0 w-11 h-11 rounded-2xl ${isRecording ? 'bg-status-error text-status-error' : 'bg-bg-tertiary border border-border-default text-fg-muted flex items-center justify-center hover:bg-bg-hover hover:text-fg-primary'} disabled:opacity-30 transition-all`}
           aria-label={isRecording ? t('stop_recording') : t('voice_message')}>
@@ -380,12 +384,15 @@ export function MessageInput() {
             </button>
           </div>
         )}
-        <button type="button" disabled={!isConnected || uploading || isRecording}
-          onClick={() => setStickerPickerOpen(true)}
-          className="flex-shrink-0 w-11 h-11 rounded-2xl bg-bg-tertiary border border-border-default text-fg-muted flex items-center justify-center hover:bg-bg-hover hover:text-fg-primary disabled:opacity-30 transition-all"
-          aria-label={t('stickers')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" /></svg>
-        </button>
+        {isDm && !isBlockedChat && (
+          <button type="button" disabled={!isConnected || uploading || isRecording}
+            onClick={() => { startCall(dmTarget!); }}
+            className="flex-shrink-0 w-11 h-11 rounded-2xl bg-bg-tertiary border border-border-default text-fg-muted flex items-center justify-center hover:bg-bg-hover hover:text-fg-primary disabled:opacity-30 transition-all"
+            aria-label={t('call_user')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+          </button>
+        )}
+
         <textarea
           data-testid="composer"
           ref={textareaRef}
@@ -426,3 +433,5 @@ export function MessageInput() {
     </form>
   );
 }
+
+

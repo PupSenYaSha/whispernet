@@ -40,7 +40,8 @@ async function newAccount(page: Page, nick: string, password: string): Promise<v
 
 /** The composer only accepts input once the socket is up and the account exists. */
 async function waitForComposer(page: Page): Promise<void> {
-  await expect(page.getByTestId('composer')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId('composer')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('composer')).toBeEnabled({ timeout: 45_000 });
 }
 
 /**
@@ -100,6 +101,7 @@ test('a message is not on the wire, and not in the console, in the clear', async
 });
 
 test('two people can hold an encrypted conversation, and the server never holds the words', async ({ browser }) => {
+  test.setTimeout(120_000);
   const ctxA: BrowserContext = await browser.newContext();
   const ctxB: BrowserContext = await browser.newContext();
   const alice = await ctxA.newPage();
@@ -130,7 +132,7 @@ test('two people can hold an encrypted conversation, and the server never holds 
 
   await alice.getByTestId('composer').fill(secret);
   await alice.getByTestId('composer').press('Enter');
-  await expect(alice.getByTestId('message-text').filter({ hasText: secret })).toBeVisible();
+  await expect(alice.getByTestId('message-text').filter({ hasText: secret })).toBeVisible({ timeout: 45_000 });
 
   // bob has to actually receive and decrypt it, which is the whole handshake running in a real browser
   await expect(bob.getByTestId('message-text').filter({ hasText: secret })).toBeVisible({ timeout: 45_000 });

@@ -26,19 +26,20 @@ try {
         return
     }
 
-    Write-Host "`n[3/4] Packaging the desktop app (Tauri nsis)..." -ForegroundColor Yellow
-    $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
-    npm run tauri build -- --bundles nsis
-    if ($LASTEXITCODE -ne 0) { throw "Packaging failed" }
+    Write-Host "`n[3/4] Building rust-client..." -ForegroundColor Yellow
+    Push-Location (Join-Path $root "rust-client")
+    cargo test --lib
+    if ($LASTEXITCODE -ne 0) { throw "rust-client tests failed" }
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw "rust-client build failed" }
+    Pop-Location
 
-    $installer = Get-ChildItem "src-tauri\target\release\bundle\nsis\*.exe" -ErrorAction SilentlyContinue
-    if (-not $installer) { throw "No installer was produced" }
+    $binary = Join-Path $root "rust-client\target\release\whispernet-rust.exe"
+    if (-not (Test-Path -LiteralPath $binary)) { throw "rust-client binary not found at $binary" }
 
-    # the desktop updater replaces the running binary in place, so the release also needs a plain
-    # zip holding the executable next to the installer
     $zip = Join-Path $root "dist\WhisperNet_${version}_x64-portable.zip"
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $zip) | Out-Null
-    Compress-Archive -Path "src-tauri\target\release\whispernet.exe" -DestinationPath $zip -Force
+    Compress-Archive -Path $binary -DestinationPath $zip -Force
 
     # The digest the updater refuses to install without.
     #
@@ -76,7 +77,6 @@ try {
     if (-not (Test-Path -LiteralPath $sigPath)) { throw "The signer reported success but wrote no $sigPath" }
 
     Write-Host "`n=== DONE ===" -ForegroundColor Green
-    $installer | ForEach-Object { Write-Host "Installer: $($_.FullName)" -ForegroundColor Cyan }
     Write-Host "Portable:  $zip" -ForegroundColor Cyan
     Write-Host "Digest:    $digestPath" -ForegroundColor Cyan
     Write-Host "Signature: $sigPath" -ForegroundColor Cyan

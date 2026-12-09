@@ -11,7 +11,6 @@ import path from 'path';
  */
 
 const PORT = Number(process.env.WN_E2E_PORT || 8799);
-const DATA_DIR = path.join(os.tmpdir(), `wn-e2e-${process.pid}`);
 const CLIENT_DIST = path.join(process.cwd(), 'dist', 'client');
 
 export interface E2EServer {
@@ -37,6 +36,10 @@ export async function startE2EServer(): Promise<E2EServer> {
   if (!fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
     throw new Error('dist/client is missing — run `npm run build:client` before the browser tests');
   }
+
+  // Each call gets its own throwaway directory: both spec files share one Playwright worker
+  // (workers: 1), so a module-level constant would make them collide on the same SQLite files.
+  const DATA_DIR = path.join(os.tmpdir(), `wn-e2e-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
   fs.mkdirSync(DATA_DIR, { recursive: true });

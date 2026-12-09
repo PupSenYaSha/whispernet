@@ -75,19 +75,22 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: 'Package the Windows installer (Tauri nsis)'
-        run: npm run tauri build -- --bundles nsis
+      - name: 'Build rust-client (Windows)'
+        run: |
+          cd rust-client
+          cargo test --lib
+          cargo build --release
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Collect assets
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist\build | Out-Null
-          Get-ChildItem "src-tauri\target\release\bundle\nsis\*.exe" | Copy-Item -Destination dist\build -Force
+          Copy-Item "rust-client\target\release\whispernet-rust.exe" dist\build\ -Force
           # the desktop updater replaces the running binary in place, so the release also needs a
           # plain zip holding the executable; without it the update check found nothing to install
           $ver = "${{ needs.verify.outputs.version }}"
-          Compress-Archive -Path "src-tauri\target\release\whispernet.exe" `
+          Compress-Archive -Path "rust-client\target\release\whispernet-rust.exe" `
                             -DestinationPath "dist\build\WhisperNet_${ver}_x64-portable.zip" -Force
           # The updater refuses a build with no published digest, so the digest is published beside it.
           # Without these files every in-app update is refused, which is the whole point of the check:
@@ -150,14 +153,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: Package Linux .deb (Tauri)
-        run: npm run tauri build -- --bundles deb
+      - name: 'Build rust-client (Linux)'
+        run: |
+          cd rust-client
+          cargo test --lib
+          cargo build --release
       - name: Publish the digest beside the package
         # The updater's check is that a published checksum exists and matches; a package with no digest
         # beside it cannot be verified by anybody, which is the same for a .deb as for the zip.
         run: |
           set -euo pipefail
-          for f in src-tauri/target/release/bundle/deb/*.deb; do
+          for f in rust-client/target/release/whispernet-rust; do
             sha256sum "$f" > "$f.sha256"
             cat "$f.sha256"
           done
@@ -165,7 +171,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "$TAG" src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/deb/*.deb.sha256 --clobber
+          gh release upload "$TAG" rust-client/target/release/whispernet-rust rust-client/target/release/whispernet-rust.sha256 --clobber
 
   android:
     needs: verify
