@@ -1,16 +1,4 @@
-mod app;
-mod crypto;
-mod db;
-mod dm_crypto;
-mod group_crypto;
-mod media_crypto;
-mod models;
-mod net;
-mod screens;
-mod secure_store;
-mod theme;
-
-use app::WhisperNetApp;
+use whispernet_rust::app::WhisperNetApp;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {

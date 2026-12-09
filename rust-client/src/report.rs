@@ -23,6 +23,12 @@ impl ReportState {
         Self { target_id, target_nickname, reason: None, comment: String::new(), status: ReportStatus::Idle }
     }
 
+    pub fn open(&mut self, target_id: String, target_nickname: String) {
+        self.target_id = target_id;
+        self.target_nickname = target_nickname;
+        self.status = ReportStatus::Idle;
+    }
+
     pub fn can_submit(&self) -> bool {
         self.reason.is_some()
     }

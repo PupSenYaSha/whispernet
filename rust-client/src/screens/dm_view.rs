@@ -81,10 +81,12 @@ impl DmViewScreen {
         my_id: &str,
         my_nick: &str,
         net: &WhisperNetClient,
+        pinned: &mut crate::pinned::PinnedBar,
+        search: &mut crate::chat_search::ChatSearch,
+        drafts: &mut crate::drafts::DraftStore,
+        presence: &mut crate::presence::TypingState,
+        report: &mut crate::report::ReportState,
     ) -> Option<Screen> {
-        self.channel_id = channel_id.to_string();
-        self.current_user_id = my_id.to_string();
-        self.current_nickname = my_nick.to_string();
 
         if self.messages.is_empty() && !self.channel_id.is_empty() {
             if let Ok(msgs) = db.get_dm_messages(&self.channel_id, 100) {
@@ -93,6 +95,18 @@ impl DmViewScreen {
         }
 
         ui.heading(RichText::new(&self.peer_nickname).strong());
+        if presence.is_typing(&self.channel_id) {
+            ui.label(RichText::new("печатает...").color(Theme::FG_MUTED).small());
+        }
+        if ui.button("Поиск").clicked() {
+            search.run(&self.input, &self.messages.iter().map(|m| m.clone().into()).collect::<Vec<crate::models::Message>>());
+        }
+        if ui.button("Пожаловаться").clicked() {
+            report.open(self.peer_user_id.clone(), self.peer_nickname.clone());
+        }
+        if pinned.open {
+            ui.label(format!("Закреплено: {}", pinned.top_name()));
+        }
         ui.label(RichText::new("Личное сообщение (E2EE)").color(Theme::FG_MUTED).small());
         ui.separator();
 
@@ -116,7 +130,8 @@ impl DmViewScreen {
                 ui.horizontal(|ui| {
                     let response = ui.text_edit_multiline(&mut self.input);
                     let enter_pressed = response.lost_focus() && ui.input(|_i| _i.key_pressed(egui::Key::Enter));
-
+                    drafts.set(self.channel_id.clone(), self.input.clone());
+                    presence.note_typing(self.channel_id.clone());
                     if ui.button("Отправить").clicked() || enter_pressed {
                         let text = self.input.trim();
                         if !text.is_empty() {
@@ -143,6 +158,7 @@ impl DmViewScreen {
                             if db.save_dm_message(&msg).is_ok() {
                                 self.messages.push(msg);
                                 self.input.clear();
+                                drafts.set(self.channel_id.clone(), String::new());
                             }
                         }
                     }

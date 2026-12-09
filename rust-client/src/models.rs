@@ -58,7 +58,25 @@ impl Chat {
     }
 }
 
-/// Личное сообщение (DM)
+impl From<DirectMessage> for Message {
+    fn from(dm: DirectMessage) -> Self {
+        Message {
+            id: dm.id,
+            sender_id: dm.sender_id,
+            sender_nickname: dm.sender_nickname,
+            text: dm.text,
+            encrypted: dm.encrypted,
+            timestamp: dm.timestamp,
+            is_own: dm.is_own,
+            file_key: dm.file_key,
+            expires_at: dm.expires_at,
+            quoted_message_id: dm.quoted_message_id,
+            quoted_message_text: dm.quoted_message_text,
+            quoted_message_sender: dm.quoted_message_sender,
+            chat_id: dm.channel_id,
+        }
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DirectMessage {
     pub id: String,
@@ -172,12 +190,15 @@ pub enum Screen {
     Auth,
     RegisterPow,
     ChatList,
+    CreateGroup,
     ChatView,
     DmList,
     DmView,
-    CreateGroup,
     MediaPicker,
     MediaView,
+    Profile,
+    Settings,
+    ChangePassword,
 }
 
 impl fmt::Display for Screen {
@@ -192,6 +213,9 @@ impl fmt::Display for Screen {
             Screen::CreateGroup => write!(f, "create_group"),
             Screen::MediaPicker => write!(f, "media_picker"),
             Screen::MediaView => write!(f, "media_view"),
+            Screen::Profile => write!(f, "profile"),
+            Screen::Settings => write!(f, "settings"),
+            Screen::ChangePassword => write!(f, "change_password"),
         }
     }
 }

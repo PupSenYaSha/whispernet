@@ -21,6 +21,7 @@ use rand::rngs::OsRng;
 use rand::RngCore;
 use serde_json::json;
 use std::fs;
+use std::sync::{Arc, Mutex};
 use std::path::PathBuf;
 
 pub struct WhisperNetApp {
@@ -39,7 +40,20 @@ pub struct WhisperNetApp {
     pub create_group: CreateGroupScreen,
     pub media_picker: MediaPickerScreen,
     pub media_view: MediaViewScreen,
+    pub secure_store: Option<SecureStore>,
     pub app_lock: AppLock,
+    pub profile: crate::screens::profile::ProfileModal,
+    pub settings: crate::screens::settings::SettingsPanel,
+    pub change_password: crate::change_password::ChangePasswordState,
+    pub drafts: crate::drafts::DraftStore,
+    pub presence: crate::presence::TypingState,
+    pub dm_pinned: crate::pinned::PinnedBar,
+    pub dm_search: crate::chat_search::ChatSearch,
+    pub dm_report: crate::report::ReportState,
+    pub chat_pinned: crate::pinned::PinnedBar,
+    pub chat_search: crate::chat_search::ChatSearch,
+    pub chat_drafts: crate::drafts::DraftStore,
+    pub group_ops: crate::group_ops::GroupOpsState,
     pub current_user: Option<User>,
     pub status_message: Option<String>,
 }
@@ -95,7 +109,20 @@ impl WhisperNetApp {
             create_group: CreateGroupScreen::new(),
             media_picker: MediaPickerScreen::new(),
             media_view: MediaViewScreen::new(),
+            secure_store: Some(SecureStore::new(data_dir())),
             app_lock: AppLock::new(data_dir()),
+            profile: crate::screens::profile::ProfileModal::new(),
+            settings: crate::screens::settings::SettingsPanel::new(),
+            change_password: crate::change_password::ChangePasswordState::new(),
+            drafts: crate::drafts::DraftStore::new(Arc::new(SecureStore::new(data_dir()))),
+            presence: crate::presence::TypingState::new(),
+            dm_pinned: crate::pinned::PinnedBar::new(String::new()),
+            dm_search: crate::chat_search::ChatSearch::new(true),
+            dm_report: crate::report::ReportState::new(String::new(), String::new()),
+            chat_pinned: crate::pinned::PinnedBar::new(String::new()),
+            chat_search: crate::chat_search::ChatSearch::new(false),
+            chat_drafts: crate::drafts::DraftStore::new(Arc::new(SecureStore::new(data_dir()))),
+            group_ops: crate::group_ops::GroupOpsState::new(),
             current_user,
             status_message: None,
         }
@@ -416,7 +443,7 @@ impl eframe::App for WhisperNetApp {
                         }
                     });
                     if let Some(user) = &self.current_user {
-                        self.chat_view.show(ui, &self.db, &chat_id, &self.net, &user.id, &user.nickname);
+                        self.chat_view.show(ui, &self.db, &chat_id, &self.net, &user.id, &user.nickname, &mut self.dm_pinned, &mut self.chat_search, &mut self.drafts, &mut self.group_ops);
                     }
                 });
             }
@@ -487,7 +514,34 @@ impl eframe::App for WhisperNetApp {
                         &my_id,
                         &my_nick,
                         &self.net,
+                        &mut self.dm_pinned,
+                        &mut self.dm_search,
+                        &mut self.drafts,
+                        &mut self.presence,
+                        &mut self.dm_report,
                     );
+                });
+            }
+            Screen::Profile => {
+                CentralPanel::default().show(ctx, |ui| {
+                    if self.profile.ui(ctx, &self.net, &self.secure_store.as_ref().unwrap()) {
+                        self.screen = Screen::ChatList;
+                    }
+                });
+            }
+            Screen::Settings => {
+                CentralPanel::default().show(ctx, |ui| {
+                    if self.settings.ui(ctx, &self.net, &self.secure_store.as_ref().unwrap()) {
+                        self.screen = Screen::ChatList;
+                    }
+                });
+            }
+            Screen::ChangePassword => {
+                CentralPanel::default().show(ctx, |ui| {
+                    ui.heading("Change password");
+                    if ui.button("Back").clicked() {
+                        self.screen = Screen::Settings;
+                    }
                 });
             }
             Screen::MediaPicker => {

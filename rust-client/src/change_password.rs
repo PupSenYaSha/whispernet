@@ -3,6 +3,17 @@
 
 use crate::secure_store::SecureStore;
 
+pub struct ChangePasswordState {
+    pub open: bool,
+    pub error: Option<ChangePasswordError>,
+}
+
+impl ChangePasswordState {
+    pub fn new() -> Self {
+        Self { open: false, error: None }
+    }
+}
+
 /// Ошибки, которые UI показывает одной строкой.
 #[derive(Debug, Clone)]
 pub enum ChangePasswordError {

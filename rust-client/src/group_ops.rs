@@ -6,6 +6,16 @@ use crate::group_crypto::{generate_group_key, GroupKey};
 use crate::net::WhisperNetClient;
 use std::sync::{Arc, Mutex};
 
+pub struct GroupOpsState {
+    pub open: bool,
+}
+
+impl GroupOpsState {
+    pub fn new() -> Self {
+        Self { open: false }
+    }
+}
+
 pub struct GroupOps;
 
 impl GroupOps {

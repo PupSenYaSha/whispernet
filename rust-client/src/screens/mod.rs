@@ -8,3 +8,5 @@ pub mod dm_view;
 pub mod media_picker;
 pub mod media_view;
 pub mod register_pow;
+pub mod profile;
+pub mod settings;

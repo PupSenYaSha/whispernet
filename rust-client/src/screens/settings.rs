@@ -1,12 +1,14 @@
 // rust-client/src/screens/settings.rs
 // Порт SettingsPanel.tsx: внешний вид, уведомления, приватность (disappearing/screenshot), ключи (export/change/reset), сессии, админ.
 
-use crate::models::Session;
 use crate::net::WhisperNetClient;
 use crate::secure_store::SecureStore;
-use crate::theme::ColorScheme;
 use egui::{Align, CentralPanel, Context, Ui, Vec2, Window};
 use std::sync::{Arc, Mutex};
+
+pub struct Session {
+    pub id: String,
+}
 
 pub struct SettingsPanel {
     pub open: bool,
@@ -43,7 +45,7 @@ impl SettingsPanel {
 
     pub fn close(&mut self) { self.open = false; }
 
-    pub fn ui(&mut self, ctx: &Context, net: &Arc<Mutex<WhisperNetClient>>, secure: &Arc<SecureStore>) -> bool {
+    pub fn ui(&mut self, ctx: &Context, _net: &WhisperNetClient, _secure: &SecureStore) -> bool {
         let mut keep_open = true;
         if !self.open { return keep_open; }
 
@@ -52,7 +54,7 @@ impl SettingsPanel {
             .collapsible(false)
             .resizable(false)
             .default_size(Vec2::new(360.0, 560.0))
-            .anchor(Align::Center, Vec2::ZERO)
+            .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
             .show(ctx, |ui| {
                 // Внешний вид: тема/акцент/язык — заглушки, переключатели ставят update_settings(...)
                 ui.heading("Appearance");

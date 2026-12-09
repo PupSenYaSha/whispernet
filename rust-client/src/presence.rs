@@ -7,6 +7,31 @@ pub const TYPING_VISIBLE_MS: u64 = 6000;
 pub const TYPING_THROTTLE_MS: u64 = 3000;
 pub const MAX_READ_CHANNELS: usize = 200;
 
+pub struct TypingState {
+    pub typing_until: HashMap<String, u64>,
+}
+
+impl TypingState {
+    pub fn new() -> Self {
+        Self { typing_until: HashMap::new() }
+    }
+
+    pub fn is_typing(&self, channel: &str) -> bool {
+        self.typing_until.get(channel).copied().unwrap_or(0) > crate::presence::now_ms()
+    }
+
+    pub fn note_typing(&mut self, channel: String) {
+        crate::presence::note_typing(&mut self.typing_until, channel, crate::presence::now_ms());
+    }
+}
+
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 pub fn note_typing(typing_until: &mut HashMap<String, u64>, channel: String, now_ms: u64) {
     typing_until.insert(channel, now_ms + TYPING_VISIBLE_MS);
     typing_until.retain(|_, v| *v > now_ms);

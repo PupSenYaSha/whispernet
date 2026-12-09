@@ -42,10 +42,11 @@ impl ChatViewScreen {
         net: &WhisperNetClient,
         my_id: &str,
         my_nick: &str,
+        pinned: &mut crate::pinned::PinnedBar,
+        search: &mut crate::chat_search::ChatSearch,
+        drafts: &mut crate::drafts::DraftStore,
+        group_ops: &mut crate::group_ops::GroupOpsState,
     ) -> Option<Screen> {
-        self.chat_id = chat_id.to_string();
-        self.current_user_id = my_id.to_string();
-        self.current_nickname = my_nick.to_string();
 
         let chat = if self.chat.is_none() {
             match db.get_chats() {
@@ -67,6 +68,15 @@ impl ChatViewScreen {
         }
 
         ui.heading(RichText::new(chat_id).strong());
+        if pinned.open {
+            ui.label(format!("Закреплено: {}", pinned.top_name()));
+        }
+        if ui.button("Поиск").clicked() {
+            search.run(&self.input, &self.messages);
+        }
+        if ui.button("Участники").clicked() {
+            group_ops.open = true;
+        }
         ui.separator();
 
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -89,7 +99,7 @@ impl ChatViewScreen {
                 ui.horizontal(|ui| {
                     let response = ui.text_edit_multiline(&mut self.input);
                     let enter_pressed = response.lost_focus() && ui.input(|_i| _i.key_pressed(egui::Key::Enter));
-
+                    drafts.set(self.chat_id.clone(), self.input.clone());
                     if ui.button("Отправить").clicked() || enter_pressed {
                         let text = self.input.trim();
                         if !text.is_empty() {
