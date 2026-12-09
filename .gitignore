@@ -2,6 +2,11 @@ node_modules/
 dist/
 data/
 *.log
+check_output.txt
+test-results/
+deb-build/
+*.apk
+*.apk.sha256
 .env
 .env.*
 # `.env.example` is not a secret: it is the documented list of the variables below with safe defaults, and

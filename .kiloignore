@@ -1,0 +1,17 @@
+node_modules/
+dist/
+test-results/
+deb-build/
+android/app/build/
+android/.gradle/
+src-tauri/target/
+rust-client/target/
+rust-prototype/target/
+package-lock.json
+*.apk
+*.deb
+*.exe
+*.dmg
+*.AppImage
+*.log
+check_output.txt
